@@ -98,6 +98,8 @@ public class InspectConfigScreen extends Screen {
 				() -> cfg.rareEnabled, v -> cfg.rareEnabled = v));
 		general.add(new Slider("Chance", "Chance that an inspect uses the rare variant.",
 				0.0f, 1.0f, 0.01f, () -> cfg.rareChance, v -> cfg.rareChance = v, v -> Math.round(v * 100) + "%"));
+		general.add(new Toggle("Sparkle", "A quick burst of pixel sparkles on the item when a rare inspect plays.",
+				() -> cfg.rareSparkle, v -> cfg.rareSparkle = v));
 		general.add(new Section("Hand"));
 		general.add(new Cycle<>("Show Arm", "Draw your arm holding the item. Vanilla only shows it when your hand is empty.",
 				InspectConfig.ArmMode.values(), () -> cfg.armMode, v -> cfg.armMode = v, m -> m.label));

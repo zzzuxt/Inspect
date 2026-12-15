@@ -1,0 +1,18 @@
+package gg.zuxt.inspect.mixin;
+
+import gg.zuxt.inspect.InspectSparkles;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import org.joml.Matrix4fc;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(GameRenderer.class)
+public abstract class GameRendererMixin {
+	@Inject(method = "renderItemInHand", at = @At("HEAD"))
+	private void inspect$captureHandView(CameraRenderState camera, float partialTick, Matrix4fc view, CallbackInfo ci) {
+		InspectSparkles.setView(view, camera.hudFov);
+	}
+}

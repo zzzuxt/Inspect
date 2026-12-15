@@ -38,6 +38,7 @@ public final class InspectConfig {
 	public float easeIn = 0.25f;
 	public boolean rareEnabled = true;
 	public float rareChance = 0.05f;
+	public boolean rareSparkle = true;
 	public ArmMode armMode = ArmMode.INSPECT;
 	public float reach = 0.08f;
 
@@ -139,6 +140,7 @@ public final class InspectConfig {
 		easeIn = d.easeIn;
 		rareEnabled = d.rareEnabled;
 		rareChance = d.rareChance;
+		rareSparkle = d.rareSparkle;
 		armMode = d.armMode;
 		reach = d.reach;
 		repeat = d.repeat;

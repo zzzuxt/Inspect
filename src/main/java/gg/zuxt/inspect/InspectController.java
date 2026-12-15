@@ -184,6 +184,7 @@ public final class InspectController {
 		boolean rare = cfg.rareEnabled && cfg.rareChance > 0
 				&& ThreadLocalRandom.current().nextFloat() < cfg.rareChance;
 		Layer next = new Layer(rare ? cat.rare : cat.normal);
+		if (rare && cfg.rareSparkle) InspectSparkles.burst();
 
 		beginBlendFromCurrent(cfg.easeIn, Ease.IN_OUT);
 		active = next;
@@ -191,6 +192,7 @@ public final class InspectController {
 
 	private static void interrupt(float fade) {
 		if (!isVisible()) return;
+		InspectSparkles.clear();
 		beginBlendFromCurrent(fade, Ease.OUT);
 		active = null;
 	}
@@ -251,6 +253,7 @@ public final class InspectController {
 					if (!cfg.usesUnique(cat)) cat = ItemCategory.GLOBAL;
 					boolean rare = cfg.rareEnabled && ThreadLocalRandom.current().nextFloat() < cfg.rareChance;
 					active = new Layer(rare ? cat.rare : cat.normal);
+					if (rare && cfg.rareSparkle) InspectSparkles.burst();
 				} else {
 					active = null;
 				}

@@ -3,6 +3,7 @@ package gg.zuxt.inspect.mixin;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import gg.zuxt.inspect.InspectController;
+import gg.zuxt.inspect.InspectSparkles;
 import gg.zuxt.inspect.anim.ArmGrip;
 import gg.zuxt.inspect.anim.Pose;
 import gg.zuxt.inspect.config.InspectConfig;
@@ -31,6 +32,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ItemInHandRendererMixin {
 	@Unique private static final float HAND_X = 0.56f, HAND_Y = -0.52f, HAND_Z = -0.72f;
 	@Unique private static final float ARM_SCALE = 0.92f;
+	@Unique private static final float SPARKLE_X = 0.63f, SPARKLE_Y = -0.32f, SPARKLE_Z = -0.65f;
 	@Unique private static final float SHOULDER_X = 0.479f, SHOULDER_Y = -0.844f, SHOULDER_Z = -0.528f;
 	@Unique private static final float SHOULDER_ANCHOR = 0.7f;
 	@Shadow @Final private Minecraft minecraft;
@@ -87,6 +89,8 @@ public abstract class ItemInHandRendererMixin {
 			poseStack.mulPose(Axis.ZP.rotationDegrees(side * wiggle.rz()));
 			poseStack.translate(-gx, -gy, -gz);
 		}
+
+		InspectSparkles.setAnchor(poseStack.last().pose(), side * SPARKLE_X, SPARKLE_Y - 0.6f * equipProgress, SPARKLE_Z);
 
 		if (cfg.armMode == InspectConfig.ArmMode.OFF || stack.isEmpty()) return;
 		if (player.isInvisible() || player.isScoping()) return;
