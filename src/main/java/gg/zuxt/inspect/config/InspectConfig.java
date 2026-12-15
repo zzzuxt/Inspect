@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
 import gg.zuxt.inspect.Inspect;
+import gg.zuxt.inspect.anim.ArmGrip;
 import gg.zuxt.inspect.anim.ItemCategory;
 import net.fabricmc.loader.api.FabricLoader;
 
@@ -68,6 +69,20 @@ public final class InspectConfig {
 	public MenuPosition menuPosition = MenuPosition.LEFT;
 
 	public Map<String, Boolean> categories = defaultCategories();
+
+	public Map<String, float[]> armOffsets = new LinkedHashMap<>();
+
+	public float[] armOffset(ArmGrip grip) {
+		return armOffsets.computeIfAbsent(grip.name(), k -> new float[6]);
+	}
+
+	public float[] armOffsetOrNull(ArmGrip grip) {
+		return armOffsets.get(grip.name());
+	}
+
+	public void resetArmOffset(ArmGrip grip) {
+		armOffsets.remove(grip.name());
+	}
 
 	private static Map<String, Boolean> defaultCategories() {
 		Map<String, Boolean> m = new LinkedHashMap<>();
@@ -179,6 +194,17 @@ public final class InspectConfig {
 			}
 		}
 		categories = fixed;
+		Map<String, float[]> offsets = new LinkedHashMap<>();
+		if (armOffsets != null) {
+			for (Map.Entry<String, float[]> e : armOffsets.entrySet()) {
+				float[] v = e.getValue();
+				if (v == null || v.length != 6) continue;
+				boolean ok = true;
+				for (float f : v) if (Float.isNaN(f) || Float.isInfinite(f)) ok = false;
+				if (ok) offsets.put(e.getKey(), v);
+			}
+		}
+		armOffsets = offsets;
 	}
 
 	private static float clamp(float v, float min, float max, float def) {

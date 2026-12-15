@@ -6,6 +6,7 @@ import gg.zuxt.inspect.InspectController;
 import gg.zuxt.inspect.anim.ArmGrip;
 import gg.zuxt.inspect.anim.Pose;
 import gg.zuxt.inspect.config.InspectConfig;
+import gg.zuxt.inspect.gui.InspectConfigScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
@@ -68,14 +69,15 @@ public abstract class ItemInHandRendererMixin {
 			poseStack.translate(-px, -py, -pz);
 		}
 
-		if (cfg.armMode == InspectConfig.ArmMode.OFF || stack.isEmpty()) return;
+		boolean tuning = InspectConfigScreen.isTuningArm();
+		if ((cfg.armMode == InspectConfig.ArmMode.OFF && !tuning) || stack.isEmpty()) return;
 		if (player.isInvisible() || player.isScoping()) return;
 		if (player.isUsingItem() && player.getUsedItemHand() == hand) return;
 		ArmGrip grip = ArmGrip.of(stack);
 		if (grip == ArmGrip.NONE) return;
 
 		float slide;
-		if (cfg.armMode == InspectConfig.ArmMode.ALWAYS) {
+		if (cfg.armMode == InspectConfig.ArmMode.ALWAYS || tuning) {
 			slide = 0;
 		} else {
 			if (w < 0.002f) return;
@@ -96,6 +98,13 @@ public abstract class ItemInHandRendererMixin {
 		poseStack.translate(-side * HAND_X, -HAND_Y, -HAND_Z);
 		poseStack.translate(side * grip.gx, grip.gy, grip.gz);
 		poseStack.mulPose(new Quaternionf(grip.qx, side * grip.qy, side * grip.qz, grip.qw));
+		float[] tune = cfg.armOffsetOrNull(grip);
+		if (tune != null) {
+			poseStack.translate(side * tune[0], tune[1], tune[2]);
+			poseStack.mulPose(Axis.YP.rotationDegrees(side * tune[4]));
+			poseStack.mulPose(Axis.XP.rotationDegrees(tune[3]));
+			poseStack.mulPose(Axis.ZP.rotationDegrees(side * tune[5]));
+		}
 		poseStack.translate(-side * ArmGrip.FIST_X, -ArmGrip.FIST_Y, -ArmGrip.FIST_Z);
 		this.renderPlayerArm(poseStack, collector, light, 0.0f, 0.0f, arm);
 		poseStack.popPose();

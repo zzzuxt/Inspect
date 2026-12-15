@@ -39,6 +39,11 @@ public enum ArmGrip {
 		this.qw = qw;
 	}
 
+	public String label() {
+		String n = name();
+		return n.charAt(0) + n.substring(1).toLowerCase();
+	}
+
 	public static ArmGrip of(ItemStack stack) {
 		if (stack.isEmpty()) return NONE;
 		if (stack.getItem() instanceof TridentItem) return NONE;

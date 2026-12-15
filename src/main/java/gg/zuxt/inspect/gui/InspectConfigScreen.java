@@ -2,6 +2,7 @@ package gg.zuxt.inspect.gui;
 
 import gg.zuxt.inspect.Inspect;
 import gg.zuxt.inspect.InspectController;
+import gg.zuxt.inspect.anim.ArmGrip;
 import gg.zuxt.inspect.anim.ItemCategory;
 import gg.zuxt.inspect.config.InspectConfig;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -43,6 +44,14 @@ public class InspectConfigScreen extends Screen {
 	private static final int FOOTER_H_SMALL = 22;
 	private static final int GEAR = 12;
 	private static final int MENU_TAB = 3;
+	private static final int ARM_TAB = 4;
+	private static final ArmGrip[] TUNABLE = java.util.Arrays.stream(ArmGrip.values()).filter(g -> g != ArmGrip.NONE).toArray(ArmGrip[]::new);
+	private static boolean tuningArm;
+	private ArmGrip tuneGrip = ArmGrip.BLADE;
+
+	public static boolean isTuningArm() {
+		return tuningArm;
+	}
 	private static final int ROW_H = 18;
 	private static final int SECTION_H = 14;
 
@@ -101,6 +110,11 @@ public class InspectConfigScreen extends Screen {
 		general.add(new Section("Hand"));
 		general.add(new Cycle<>("Show Arm", "Draw your arm holding the item. Vanilla only shows it when your hand is empty.",
 				InspectConfig.ArmMode.values(), () -> cfg.armMode, v -> cfg.armMode = v, m -> m.label));
+		general.add(new NavRow("Arm Tuning", "Adjust where the arm grips each type of item, live. Hold the item you want to tune first.", () -> {
+			ArmGrip held = minecraft.player != null ? ArmGrip.of(minecraft.player.getMainHandItem()) : ArmGrip.NONE;
+			if (held != ArmGrip.NONE) tuneGrip = held;
+			switchTab(ARM_TAB);
+		}));
 		tabs.add(general);
 
 		List<Row> behaviour = new ArrayList<>();
@@ -153,12 +167,32 @@ public class InspectConfigScreen extends Screen {
 				() -> cfg.menuDescriptions, v -> cfg.menuDescriptions = v));
 		tabs.add(menu);
 
+		List<Row> arm = new ArrayList<>();
+		arm.add(new Cycle<>("Grip", "Which grip you are editing. Opening this page picks the one for your held item; hold an item of this type to see it.",
+				TUNABLE, () -> tuneGrip, v -> tuneGrip = v, ArmGrip::label));
+		arm.add(new Section("Offset"));
+		arm.add(new Slider("Left / Right", "Moves the arm sideways. Arrow keys nudge the hovered slider.",
+				-0.25f, 0.25f, 0.002f, () -> cfg.armOffset(tuneGrip)[0], v -> cfg.armOffset(tuneGrip)[0] = v, v -> String.format("%+.3f", v)));
+		arm.add(new Slider("Up / Down", "Moves the arm vertically.",
+				-0.25f, 0.25f, 0.002f, () -> cfg.armOffset(tuneGrip)[1], v -> cfg.armOffset(tuneGrip)[1] = v, v -> String.format("%+.3f", v)));
+		arm.add(new Slider("Back / Forward", "Moves the arm towards (+) or away from (-) the camera.",
+				-0.25f, 0.25f, 0.002f, () -> cfg.armOffset(tuneGrip)[2], v -> cfg.armOffset(tuneGrip)[2] = v, v -> String.format("%+.3f", v)));
+		arm.add(new Section("Rotation"));
+		arm.add(new Slider("Pitch", "Tilts the arm around the fist, forward or back.",
+				-60f, 60f, 0.5f, () -> cfg.armOffset(tuneGrip)[3], v -> cfg.armOffset(tuneGrip)[3] = v, v -> String.format("%+.1f\u00b0", v)));
+		arm.add(new Slider("Yaw", "Turns the arm around the fist, left or right.",
+				-60f, 60f, 0.5f, () -> cfg.armOffset(tuneGrip)[4], v -> cfg.armOffset(tuneGrip)[4] = v, v -> String.format("%+.1f\u00b0", v)));
+		arm.add(new Slider("Roll", "Rolls the arm around the fist.",
+				-60f, 60f, 0.5f, () -> cfg.armOffset(tuneGrip)[5], v -> cfg.armOffset(tuneGrip)[5] = v, v -> String.format("%+.1f\u00b0", v)));
+		tabs.add(arm);
+
 		buttons[0] = new Button("Preview", () -> {
 			if (minecraft.player != null) InspectController.preview();
 		});
 		buttons[1] = new Button("Reset", () -> {
 			if (resetConfirm > 0) {
 				if (tab == MENU_TAB) cfg.resetMenuToDefaults();
+				else if (tab == ARM_TAB) cfg.resetArmOffset(tuneGrip);
 				else cfg.resetToDefaults();
 				resetConfirm = 0;
 			} else {
@@ -183,6 +217,7 @@ public class InspectConfigScreen extends Screen {
 
 	@Override
 	public void removed() {
+		tuningArm = false;
 		InspectConfig.save();
 	}
 
@@ -249,6 +284,7 @@ public class InspectConfigScreen extends Screen {
 		descAnim = Math.min(1, descAnim + dt / 0.15f);
 		if (resetConfirm > 0) resetConfirm = Math.max(0, resetConfirm - rawDt);
 
+		tuningArm = tab == ARM_TAB && !closing;
 		layout();
 		float a = alpha();
 		if (a <= 0.01f) return;
@@ -331,10 +367,10 @@ public class InspectConfigScreen extends Screen {
 
 	private void drawTabs(GuiGraphicsExtractor g, int mx, int my, float a) {
 		int ty = py + HEADER_H + 1;
-		if (tab == MENU_TAB) {
+		if (tab >= MENU_TAB) {
 			boolean hov = !closing && mx >= cx && mx < cx + 40 && my >= ty && my < ty + TABS_H;
 			g.text(font, "<  Back", cx + 2, ty + 4, col(hov ? C_TEXT : C_TEXT_DIM, a), hov);
-			String t = "Menu Settings";
+			String t = tab == ARM_TAB ? "Arm Tuning: " + tuneGrip.label() : "Menu Settings";
 			g.text(font, t, cx + cw - 2 - font.width(t), ty + 4, col(C_TEXT, a), true);
 			float targetX = cx + cw - 4 - font.width(t);
 			float targetW = font.width(t) + 4;
@@ -460,7 +496,7 @@ public class InspectConfigScreen extends Screen {
 
 		int ty = py + HEADER_H + 1;
 		int segW = cw / TAB_NAMES.length;
-		if (tab == MENU_TAB) {
+		if (tab >= MENU_TAB) {
 			if (button == 0 && my >= ty && my < ty + TABS_H && mx >= cx && mx < cx + 40) {
 				switchTab(mainTab);
 				click();
@@ -530,7 +566,7 @@ public class InspectConfigScreen extends Screen {
 			s.nudge(e.key() == GLFW.GLFW_KEY_RIGHT ? 1 : -1);
 			return true;
 		}
-		if (e.key() == GLFW.GLFW_KEY_TAB && tab != MENU_TAB) {
+		if (e.key() == GLFW.GLFW_KEY_TAB && tab < MENU_TAB) {
 			switchTab((tab + 1) % TAB_NAMES.length);
 			return true;
 		}
@@ -539,7 +575,7 @@ public class InspectConfigScreen extends Screen {
 
 	private void switchTab(int to) {
 		if (to == tab) return;
-		if (to != MENU_TAB) mainTab = to;
+		if (to < MENU_TAB) mainTab = to;
 		prevTab = tab;
 		tab = to;
 		tabSwitch = 0;
@@ -774,6 +810,29 @@ public class InspectConfigScreen extends Screen {
 			g.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, col(lerpColor(0xFF1A1A1A, accent(), hover), a));
 			int tc = !enabled ? C_TEXT_FAINT : lerpColor(C_TEXT_DIM, C_TEXT, hover);
 			g.text(font, label, x + (w - font.width(label)) / 2, y + 3, col(tc, a), enabled);
+		}
+	}
+
+	private final class NavRow extends Row {
+		final Runnable action;
+
+		NavRow(String label, String desc, Runnable action) {
+			super(label, desc);
+			this.action = action;
+		}
+
+		@Override
+		void draw(GuiGraphicsExtractor g, int x, int y, int w, int mx, int my, float a) {
+			super.draw(g, x, y, w, mx, my, a);
+			String arrow = ">";
+			g.text(font, arrow, x + w - 2 - font.width(arrow) + Math.round(hover * 2), y + 5, col(lerpColor(C_TEXT_FAINT, accent(), hover), a), false);
+		}
+
+		@Override
+		boolean mouseDown(double mx, int x, int w, int button) {
+			if (button != 0) return false;
+			action.run();
+			return true;
 		}
 	}
 

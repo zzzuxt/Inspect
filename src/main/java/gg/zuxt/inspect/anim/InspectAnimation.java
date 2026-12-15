@@ -4,52 +4,55 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class InspectAnimation {
+	private static final float DRIFT_FRACTION = 0.30f;
+	private static final float DRIFT_MAX_POS = 0.035f;
+	private static final float DRIFT_MAX_ANGLE = 22.0f;
+	private static final float SNAP = 0.15f;
+	private static final float MOVE_STRETCH = 0.7f;
+	private static final float HOLD_SCALE = 0.8f;
+	private static final float SETTLE_FRACTION = 0.11f;
+	private static final float SETTLE_MAX_POS = 0.022f;
+	private static final float SETTLE_MAX_ANGLE = 7.0f;
+	private static final float SETTLE_WEIGHT = 0.012f;
+	private static final float SETTLE_REBOUND = 0.45f;
+	private static final float SETTLE_OUT = 0.16f;
+	private static final float SETTLE_BACK = 0.18f;
+	private static final float SETTLE_SECOND = 0.15f;
+	private static final float SETTLE_REST_TIME = 0.20f;
+	private static final float WINDUP_FRACTION = 0.10f;
+	private static final float WINDUP_MAX_POS = 0.020f;
+	private static final float WINDUP_MAX_ANGLE = 6.5f;
+	private static final float WINDUP_DIP = 0.010f;
+	private static final float WINDUP_TIME = 0.18f;
+	private static final float REACH_FORWARD = 0.08f;
+	private static final float REACH_TOWARD_SCALE = 0.3f;
+	private static final float REACH_X_SCALE = 0.8f;
+	private static final float REACH_Y_SCALE = 0.85f;
+
+	private enum Kind {HOLD, VIA, END}
+
+	private record Beat(Kind kind, float move, float hold, Pose pose) {}
+
 	private final String id;
-	private final float baseSeconds;
-	private final float[] times;
-	private final Pose[] poses;
-	private final float[][] tangents;
+	private final List<Beat> beats;
 	public final float pivotX, pivotY, pivotZ;
 	public final float swayScale;
-	private final float[] pace;
-
-	private static final float RAISE_PACE = 0.62f;
-	private static final float MIDDLE_PACE = 1.35f;
-	private static final float RETURN_PACE = 0.85f;
-	private static final int TABLE = 512;
 
 	private float cachedDuration = Float.NaN;
-	private final float[] timeTable = new float[TABLE + 1];
+	private float[] keyTime;
+	private Pose[] keyPose;
+	private float[][] keyVel;
+	private boolean[] segmentIsMove;
+	private float total;
 
 	private InspectAnimation(Builder b) {
 		this.id = b.id;
-		this.baseSeconds = b.seconds;
-		int n = b.keys.size();
-		this.times = new float[n];
-		this.poses = new Pose[n];
-		for (int i = 0; i < n; i++) {
-			times[i] = b.keys.get(i).t;
-			poses[i] = b.keys.get(i).pose;
-		}
+		this.beats = List.copyOf(b.beats);
 		this.pivotX = b.px;
 		this.pivotY = b.py;
 		this.pivotZ = b.pz;
 		this.swayScale = b.sway;
-		this.pace = new float[n - 1];
-		for (int i = 0; i < n - 1; i++) {
-			Float custom = b.keys.get(i + 1).pace;
-			if (custom != null) pace[i] = custom;
-			else if (i == 0) pace[i] = RAISE_PACE;
-			else if (i == n - 2) pace[i] = RETURN_PACE;
-			else pace[i] = MIDDLE_PACE;
-		}
-		this.tangents = new float[n][6];
-		for (int i = 1; i < n - 1; i++) {
-			float dt = times[i + 1] - times[i - 1];
-			for (int c = 0; c < 6; c++) {
-				tangents[i][c] = (poses[i + 1].get(c) - poses[i - 1].get(c)) / dt;
-			}
-		}
+		build(1.0f);
 	}
 
 	public String id() {
@@ -57,69 +60,27 @@ public final class InspectAnimation {
 	}
 
 	public float length(float durationMul) {
-		buildTable(durationMul);
-		return timeTable[TABLE];
+		build(durationMul);
+		return total;
 	}
 
 	public float normalized(float seconds, float durationMul) {
-		buildTable(durationMul);
+		build(durationMul);
 		if (seconds <= 0) return 0;
-		if (seconds >= timeTable[TABLE]) return 1;
-		int lo = 0, hi = TABLE;
-		while (hi - lo > 1) {
-			int mid = (lo + hi) >>> 1;
-			if (timeTable[mid] <= seconds) lo = mid;
-			else hi = mid;
-		}
-		float span = timeTable[hi] - timeTable[lo];
-		float f = span <= 0 ? 0 : (seconds - timeTable[lo]) / span;
-		return (lo + f) / TABLE;
-	}
-
-	private float paceAt(float u, float durationMul) {
-		int segs = pace.length;
-		float sum = 0;
-		for (int j = 0; j < segs; j++) {
-			float lower = j == 0 ? 1 : edge(j, u);
-			float upper = j == segs - 1 ? 0 : edge(j + 1, u);
-			float w = lower - upper;
-			if (w <= 0) continue;
-			float p = pace[j];
-			if (j != 0 && j != segs - 1) p *= durationMul;
-			sum += p * w;
-		}
-		return sum;
-	}
-
-	private float edge(int k, float u) {
-		float half = Math.min(0.05f, 0.5f * Math.min(times[k] - times[k - 1], times[k + 1] - times[k]));
-		float t = (u - (times[k] - half)) / (2 * half);
-		t = Math.max(0, Math.min(1, t));
-		return t * t * (3 - 2 * t);
-	}
-
-	private void buildTable(float durationMul) {
-		if (durationMul == cachedDuration) return;
-		cachedDuration = durationMul;
-		timeTable[0] = 0;
-		float prev = paceAt(0, durationMul);
-		for (int i = 1; i <= TABLE; i++) {
-			float u = (float) i / TABLE;
-			float cur = paceAt(u, durationMul);
-			timeTable[i] = timeTable[i - 1] + (prev + cur) * 0.5f / TABLE * baseSeconds;
-			prev = cur;
-		}
+		return Math.min(1.0f, seconds / total);
 	}
 
 	public Pose sample(float u) {
-		int n = times.length;
-		if (u <= times[0]) return poses[0];
-		if (u >= times[n - 1]) return poses[n - 1];
+		float sec = Math.max(0, Math.min(1, u)) * total;
+		int n = keyTime.length;
+		if (sec <= 0) return keyPose[0];
+		if (sec >= keyTime[n - 1]) return keyPose[n - 1];
 		int i = 0;
-		while (i < n - 2 && u > times[i + 1]) i++;
-		float t0 = times[i], t1 = times[i + 1];
-		float h = t1 - t0;
-		float s = (u - t0) / h;
+		while (i < n - 2 && sec > keyTime[i + 1]) i++;
+		float h = keyTime[i + 1] - keyTime[i];
+		if (h <= 0) return keyPose[i + 1];
+		float s = (sec - keyTime[i]) / h;
+		if (segmentIsMove[i]) s = s * (1 + SNAP * (1 - s));
 		float s2 = s * s, s3 = s2 * s;
 		float h00 = 2 * s3 - 3 * s2 + 1;
 		float h10 = s3 - 2 * s2 + s;
@@ -127,38 +88,157 @@ public final class InspectAnimation {
 		float h11 = s3 - s2;
 		float[] out = new float[6];
 		for (int c = 0; c < 6; c++) {
-			out[c] = h00 * poses[i].get(c) + h10 * h * tangents[i][c]
-					+ h01 * poses[i + 1].get(c) + h11 * h * tangents[i + 1][c];
+			out[c] = h00 * keyPose[i].get(c) + h10 * h * keyVel[i][c]
+					+ h01 * keyPose[i + 1].get(c) + h11 * h * keyVel[i + 1][c];
 		}
 		return Pose.fromArray(out);
 	}
 
-	public static Builder builder(String id, float seconds) {
-		return new Builder(id, seconds);
+	private void build(float durationMul) {
+		if (durationMul == cachedDuration) return;
+		cachedDuration = durationMul;
+
+		List<Float> times = new ArrayList<>();
+		List<Pose> poses = new ArrayList<>();
+		List<float[]> vels = new ArrayList<>();
+		List<Boolean> isVia = new ArrayList<>();
+		List<Boolean> moves = new ArrayList<>();
+
+		float t = 0;
+		times.add(0f);
+		poses.add(Pose.IDENTITY);
+		vels.add(new float[6]);
+		isVia.add(false);
+
+		if (!beats.isEmpty()) {
+			Pose first = poseOf(0);
+			float[] wind = new float[6];
+			for (int c = 0; c < 6; c++) {
+				float lim = c < 3 ? WINDUP_MAX_POS : WINDUP_MAX_ANGLE;
+				wind[c] = Math.max(-lim, Math.min(lim, -first.get(c) * WINDUP_FRACTION));
+			}
+			wind[1] -= WINDUP_DIP;
+			t += WINDUP_TIME;
+			times.add(t);
+			poses.add(Pose.fromArray(wind));
+			vels.add(new float[6]);
+			isVia.add(false);
+			moves.add(false);
+		}
+
+		for (int i = 0; i < beats.size(); i++) {
+			Beat b = beats.get(i);
+			if (b.kind == Kind.END) {
+				Pose from = poses.get(poses.size() - 1);
+				float[] over = new float[6];
+				for (int c = 0; c < 6; c++) {
+					float lim = c < 3 ? SETTLE_MAX_POS : SETTLE_MAX_ANGLE;
+					over[c] = Math.max(-lim, Math.min(lim, (b.pose.get(c) - from.get(c)) * SETTLE_FRACTION));
+				}
+				over[1] -= SETTLE_WEIGHT;
+				float[] back = new float[6];
+				for (int c = 0; c < 6; c++) back[c] = -over[c] * SETTLE_REBOUND;
+				t += stretch(b.move, false);
+				times.add(t);
+				poses.add(b.pose.add(Pose.fromArray(over)));
+				vels.add(new float[6]);
+				isVia.add(false);
+				moves.add(true);
+				t += SETTLE_OUT;
+				times.add(t);
+				poses.add(b.pose.add(Pose.fromArray(back)));
+				vels.add(new float[6]);
+				isVia.add(false);
+				moves.add(false);
+				t += SETTLE_BACK;
+				times.add(t);
+				poses.add(b.pose.add(Pose.fromArray(over).scale(SETTLE_SECOND)));
+				vels.add(new float[6]);
+				isVia.add(false);
+				moves.add(false);
+				t += SETTLE_REST_TIME;
+				times.add(t);
+				poses.add(b.pose);
+				vels.add(new float[6]);
+				isVia.add(false);
+				moves.add(false);
+				continue;
+			}
+			Pose bp = poseOf(i);
+			t += stretch(b.move, b.kind == Kind.VIA);
+			times.add(t);
+			poses.add(bp);
+			moves.add(true);
+			if (b.kind == Kind.VIA) {
+				vels.add(new float[6]);
+				isVia.add(true);
+				continue;
+			}
+			isVia.add(false);
+			if (b.kind == Kind.END || b.hold <= 0) {
+				vels.add(new float[6]);
+				continue;
+			}
+			Pose next = i + 1 < beats.size() ? poseOf(i + 1) : Pose.IDENTITY;
+			float hold = b.hold * HOLD_SCALE * durationMul;
+			float[] drift = new float[6];
+			for (int c = 0; c < 6; c++) {
+				float lim = c < 3 ? DRIFT_MAX_POS : DRIFT_MAX_ANGLE;
+				drift[c] = Math.max(-lim, Math.min(lim, (next.get(c) - bp.get(c)) * DRIFT_FRACTION));
+			}
+			float[] v = new float[6];
+			for (int c = 0; c < 6; c++) v[c] = drift[c] / hold;
+			vels.add(v);
+			t += hold;
+			times.add(t);
+			poses.add(bp.add(Pose.fromArray(drift)));
+			vels.add(v.clone());
+			isVia.add(false);
+			moves.add(false);
+		}
+
+		int n = times.size();
+		keyTime = new float[n];
+		keyPose = poses.toArray(new Pose[0]);
+		keyVel = vels.toArray(new float[0][]);
+		segmentIsMove = new boolean[n - 1];
+		for (int i = 0; i < n; i++) keyTime[i] = times.get(i);
+		for (int i = 0; i < n - 1; i++) segmentIsMove[i] = moves.get(i);
+		for (int i = 1; i < n - 1; i++) {
+			if (!isVia.get(i)) continue;
+			float dt = keyTime[i + 1] - keyTime[i - 1];
+			for (int c = 0; c < 6; c++) {
+				keyVel[i][c] = (keyPose[i + 1].get(c) - keyPose[i - 1].get(c)) / dt;
+			}
+		}
+		total = keyTime[n - 1];
 	}
 
-	private static final class Key {
-		final float t;
-		final Pose pose;
-		Float pace;
+	private Pose poseOf(int i) {
+		Beat b = beats.get(i);
+		if (b.kind == Kind.END) return b.pose;
+		Pose p = b.pose;
+		float z = p.z() > 0 ? p.z() * REACH_TOWARD_SCALE : p.z();
+		return new Pose(p.x() * REACH_X_SCALE, p.y() * REACH_Y_SCALE, z - REACH_FORWARD, p.rx(), p.ry(), p.rz());
+	}
 
-		Key(float t, Pose pose) {
-			this.t = t;
-			this.pose = pose;
-		}
+	private static float stretch(float move, boolean via) {
+		float k = MOVE_STRETCH * Math.min(1.0f, move / 0.2f);
+		return move * (1.0f + (via ? k * 0.25f : k));
+	}
+
+	public static Builder builder(String id) {
+		return new Builder(id);
 	}
 
 	public static final class Builder {
 		private final String id;
-		private final float seconds;
-		private final List<Key> keys = new ArrayList<>();
+		private final List<Beat> beats = new ArrayList<>();
 		private float px, py, pz;
 		private float sway = 1.0f;
 
-		private Builder(String id, float seconds) {
+		private Builder(String id) {
 			this.id = id;
-			this.seconds = seconds;
-			keys.add(new Key(0, Pose.IDENTITY));
 		}
 
 		public Builder pivot(float x, float y, float z) {
@@ -173,24 +253,20 @@ public final class InspectAnimation {
 			return this;
 		}
 
-		public Builder key(float t, float x, float y, float z, float rx, float ry, float rz) {
-			keys.add(new Key(t, new Pose(x, y, z, rx, ry, rz)));
+		public Builder hold(float move, float hold, float x, float y, float z, float rx, float ry, float rz) {
+			beats.add(new Beat(Kind.HOLD, move, hold, new Pose(x, y, z, rx, ry, rz)));
 			return this;
 		}
 
-		public Builder pace(float p) {
-			keys.get(keys.size() - 1).pace = p;
+		public Builder via(float move, float x, float y, float z, float rx, float ry, float rz) {
+			beats.add(new Beat(Kind.VIA, move, 0, new Pose(x, y, z, rx, ry, rz)));
 			return this;
 		}
 
-		public InspectAnimation end(float rx, float ry, float rz) {
-			keys.add(new Key(1.0f, new Pose(0, 0, 0, rx, ry, rz)));
-			if (keys.size() < 3) throw new IllegalStateException("Animation " + id + " needs at least one keyframe");
+		public InspectAnimation end(float move) {
+			beats.add(new Beat(Kind.END, move, 0, Pose.IDENTITY));
+			if (beats.size() < 2) throw new IllegalStateException("Animation " + id + " needs at least one beat");
 			return new InspectAnimation(this);
-		}
-
-		public InspectAnimation end() {
-			return end(0, 0, 0);
 		}
 	}
 }
