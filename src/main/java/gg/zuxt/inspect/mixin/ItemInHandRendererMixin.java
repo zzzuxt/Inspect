@@ -27,34 +27,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ItemInHandRenderer.class)
 public abstract class ItemInHandRendererMixin {
-	@Unique
-	private static final float HAND_X = 0.56f, HAND_Y = -0.52f, HAND_Z = -0.72f;
-
-	@Shadow
-	@Final
-	private Minecraft minecraft;
-
-	@Shadow
-	private void applyItemArmTransform(PoseStack poseStack, HumanoidArm arm, float equipProgress) {}
-
-	@Shadow
-	private void swingArm(float swingProgress, PoseStack poseStack, int side, HumanoidArm arm) {}
-
-	@Shadow
-	private void renderPlayerArm(PoseStack poseStack, SubmitNodeCollector collector, int light,
-								 float equipProgress, float swingProgress, HumanoidArm arm) {}
+	@Unique private static final float HAND_X = 0.56f, HAND_Y = -0.52f, HAND_Z = -0.72f;
+	@Shadow @Final private Minecraft minecraft;
+	@Shadow private void applyItemArmTransform(PoseStack poseStack, HumanoidArm arm, float equipProgress) {}
+	@Shadow private void swingArm(float swingProgress, PoseStack poseStack, int side, HumanoidArm arm) {}
+	@Shadow private void renderPlayerArm(PoseStack poseStack, SubmitNodeCollector collector, int light, float equipProgress, float swingProgress, HumanoidArm arm) {}
 
 	@Inject(method = "submitHandsWithItems", at = @At("HEAD"))
-	private void inspect$frame(float partialTick, PoseStack poseStack, SubmitNodeCollector collector,
-							   LocalPlayer player, int light, CallbackInfo ci) {
+	private void inspect$frame(float partialTick, PoseStack poseStack, SubmitNodeCollector collector, LocalPlayer player, int light, CallbackInfo ci) {
 		InspectController.frame(this.minecraft);
 	}
 
-	@Inject(method = "submitArmWithItem",
-			at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V", shift = At.Shift.AFTER))
-	private void inspect$apply(AbstractClientPlayer player, float partialTick, float pitch, InteractionHand hand,
-							   float swingProgress, ItemStack stack, float equipProgress, PoseStack poseStack,
-							   SubmitNodeCollector collector, int light, CallbackInfo ci) {
+	@Inject(method = "submitArmWithItem", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V", shift = At.Shift.AFTER))
+	private void inspect$apply(AbstractClientPlayer player, float partialTick, float pitch, InteractionHand hand, float swingProgress, ItemStack stack, float equipProgress, PoseStack poseStack, SubmitNodeCollector collector, int light, CallbackInfo ci) {
 		InspectConfig cfg = InspectConfig.get();
 		if (!cfg.enabled) return;
 
