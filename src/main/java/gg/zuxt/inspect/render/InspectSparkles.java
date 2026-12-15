@@ -13,8 +13,8 @@ public final class InspectSparkles {
 	private InspectSparkles() {}
 
 	private static final int COUNT = 9;
-	private static final float SPREAD_X = 42.0f;
-	private static final float SPREAD_Y = 38.0f;
+	private static final float SPREAD_X = 64.0f;
+	private static final float SPREAD_Y = 64.0f;
 	private static final float SPAWN_WINDOW = 0.75f;
 	private static final int[] COLORS = {0xFFFFFFFF, 0xFFFFF6C8, 0xFFFFE27A, 0xFFFFFFFF, 0xFFFFD34D};
 
@@ -59,10 +59,12 @@ public final class InspectSparkles {
 	public static void setAnchor(Matrix4f pose, float x, float y, float z) {
 		Vector3f p = pose.transformPosition(x, y, z, new Vector3f());
 		view.transformPosition(p);
+
 		if (p.z >= -0.05f) {
 			anchorValid = false;
 			return;
 		}
+
 		anchorX = (p.x / -p.z) / tanHalfFov;
 		anchorY = (p.y / -p.z) / tanHalfFov;
 		anchorValid = true;
@@ -72,10 +74,12 @@ public final class InspectSparkles {
 	public static void draw(GuiGraphicsExtractor g) {
 		if (sparkles.isEmpty()) return;
 		float age = (System.nanoTime() - burstStart) / 1.0E9f;
+
 		if (age > SPAWN_WINDOW + 0.8f) {
 			sparkles.clear();
 			return;
 		}
+
 		if (!anchorValid || (System.nanoTime() - anchorTime) > 150_000_000L) return;
 
 		int w = g.guiWidth(), h = g.guiHeight();
@@ -100,10 +104,12 @@ public final class InspectSparkles {
 	private static void star(GuiGraphicsExtractor g, int x, int y, int arm, int c) {
 		g.fill(x, y, x + 1, y + 1, c);
 		if (arm <= 0) return;
+
 		g.fill(x - arm, y, x, y + 1, c);
 		g.fill(x + 1, y, x + 1 + arm, y + 1, c);
 		g.fill(x, y - arm, x + 1, y, c);
 		g.fill(x, y + 1, x + 1, y + 1 + arm, c);
+
 		if (arm >= 3) {
 			int d = (c & 0xFFFFFF) | (((c >>> 24) / 2) << 24);
 			g.fill(x - 1, y - 1, x, y, d);
