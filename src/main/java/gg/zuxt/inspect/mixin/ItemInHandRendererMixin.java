@@ -36,17 +36,17 @@ public abstract class ItemInHandRendererMixin {
 	@Unique private static final float SHOULDER_X = 0.479f, SHOULDER_Y = -0.844f, SHOULDER_Z = -0.528f;
 	@Unique private static final float SHOULDER_ANCHOR = 0.7f;
 	@Shadow @Final private Minecraft minecraft;
-	@Shadow private void applyItemArmTransform(PoseStack poseStack, HumanoidArm arm, float equipProgress) {}
-	@Shadow private void swingArm(float swingProgress, PoseStack poseStack, int side, HumanoidArm arm) {}
-	@Shadow private void renderPlayerArm(PoseStack poseStack, SubmitNodeCollector collector, int light, float equipProgress, float swingProgress, HumanoidArm arm) {}
+	@Shadow private void applyItemArmTransform(PoseStack poseStack, HumanoidArm arm, float inverseArmHeight) {}
+	@Shadow private void swingArm(float attack, PoseStack poseStack, int invert, HumanoidArm arm) {}
+	@Shadow private void renderPlayerArm(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, float inverseArmHeight, float attackValue, HumanoidArm arm) {}
 
 	@Inject(method = "submitHandsWithItems", at = @At("HEAD"))
-	private void inspect$frame(float partialTick, PoseStack poseStack, SubmitNodeCollector collector, LocalPlayer player, int light, CallbackInfo ci) {
+	private void inspect$frame(float frameInterp, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, LocalPlayer player, int lightCoords, CallbackInfo ci) {
 		InspectController.frame(this.minecraft);
 	}
 
 	@Inject(method = "submitArmWithItem", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V", shift = At.Shift.AFTER))
-	private void inspect$apply(AbstractClientPlayer player, float partialTick, float pitch, InteractionHand hand, float swingProgress, ItemStack stack, float equipProgress, PoseStack poseStack, SubmitNodeCollector collector, int light, CallbackInfo ci) {
+	private void inspect$apply(AbstractClientPlayer player, float frameInterp, float xRot, InteractionHand hand, float attack, ItemStack itemStack, float inverseArmHeight, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, CallbackInfo ci) {
 		InspectConfig cfg = InspectConfig.get();
 		if (!cfg.enabled) return;
 
@@ -77,11 +77,11 @@ public abstract class ItemInHandRendererMixin {
 		}
 		Matrix4f inspected = new Matrix4f(poseStack.last().pose());
 
-		ArmGrip grip = stack.isEmpty() ? ArmGrip.NONE : ArmGrip.of(stack);
+		ArmGrip grip = itemStack.isEmpty() ? ArmGrip.NONE : ArmGrip.of(itemStack);
 		Pose wiggle = InspectController.wiggle();
-		if (!stack.isEmpty() && !wiggle.isIdentity()) {
+		if (!itemStack.isEmpty() && !wiggle.isIdentity()) {
 			float gx = grip == ArmGrip.NONE ? side * HAND_X : side * grip.gx;
-			float gy = (grip == ArmGrip.NONE ? HAND_Y : grip.gy) - 0.6f * equipProgress;
+			float gy = (grip == ArmGrip.NONE ? HAND_Y : grip.gy) - 0.6f * inverseArmHeight;
 			float gz = grip == ArmGrip.NONE ? HAND_Z : grip.gz;
 			poseStack.translate(gx, gy, gz);
 			poseStack.mulPose(Axis.YP.rotationDegrees(side * wiggle.ry()));
@@ -90,9 +90,9 @@ public abstract class ItemInHandRendererMixin {
 			poseStack.translate(-gx, -gy, -gz);
 		}
 
-		InspectSparkles.setAnchor(poseStack.last().pose(), side * SPARKLE_X, SPARKLE_Y - 0.6f * equipProgress, SPARKLE_Z);
+		InspectSparkles.setAnchor(poseStack.last().pose(), side * SPARKLE_X, SPARKLE_Y - 0.6f * inverseArmHeight, SPARKLE_Z);
 
-		if (cfg.armMode == InspectConfig.ArmMode.OFF || stack.isEmpty()) return;
+		if (cfg.armMode == InspectConfig.ArmMode.OFF || itemStack.isEmpty()) return;
 		if (player.isInvisible() || player.isScoping()) return;
 		if (player.isUsingItem() && player.getUsedItemHand() == hand) return;
 		if (grip == ArmGrip.NONE) return;
@@ -110,14 +110,14 @@ public abstract class ItemInHandRendererMixin {
 			poseStack.translate(side * 0.05f * lowered, -1.05f * lowered, 0.06f * lowered);
 		}
 
-		this.applyItemArmTransform(poseStack, arm, equipProgress);
+		this.applyItemArmTransform(poseStack, arm, inverseArmHeight);
 		int sideInt = arm == HumanoidArm.RIGHT ? 1 : -1;
 
-		SwingAnimationType swingType = stack.getSwingAnimation().type();
+		SwingAnimationType swingType = itemStack.getSwingAnimation().type();
 		if (swingType == SwingAnimationType.WHACK) {
-			this.swingArm(swingProgress, poseStack, sideInt, arm);
+			this.swingArm(attack, poseStack, sideInt, arm);
 		} else if (swingType == SwingAnimationType.STAB) {
-			SpearAnimations.firstPersonAttack(swingProgress, poseStack, sideInt, arm);
+			SpearAnimations.firstPersonAttack(attack, poseStack, sideInt, arm);
 		}
 
 		poseStack.translate(-side * HAND_X, -HAND_Y, -HAND_Z);
@@ -157,7 +157,7 @@ public abstract class ItemInHandRendererMixin {
 
 		poseStack.pushPose();
 		poseStack.mulPose(new Matrix4f(invCurrent).mul(base).mul(corrected));
-		this.renderPlayerArm(poseStack, collector, light, 0.0f, 0.0f, arm);
+		this.renderPlayerArm(poseStack, submitNodeCollector, lightCoords, 0.0f, 0.0f, arm);
 		poseStack.popPose();
 	}
 }

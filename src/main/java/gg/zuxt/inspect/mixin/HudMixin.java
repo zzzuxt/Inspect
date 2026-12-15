@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Hud.class)
 public abstract class HudMixin {
 	@Inject(method = "extractCameraOverlays", at = @At("TAIL"))
-	private void inspect$drawSparkles(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
+	private void inspect$drawSparkles(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
 		InspectSparkles.draw(graphics);
 	}
 }

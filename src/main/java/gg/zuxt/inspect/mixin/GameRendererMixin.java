@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(GameRenderer.class)
 public abstract class GameRendererMixin {
 	@Inject(method = "renderItemInHand", at = @At("HEAD"))
-	private void inspect$captureHandView(CameraRenderState camera, float partialTick, Matrix4fc view, CallbackInfo ci) {
-		InspectSparkles.setView(view, camera.hudFov);
+	private void inspect$captureHandView(CameraRenderState cameraState, float deltaPartialTick, Matrix4fc modelViewMatrix, CallbackInfo ci) {
+		InspectSparkles.setView(modelViewMatrix, cameraState.hudFov);
 	}
 }
