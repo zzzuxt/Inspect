@@ -104,7 +104,7 @@ public class InspectConfigScreen extends Screen {
 		general.add(new Cycle<>("Show Arm", "Draw your arm holding the item. Vanilla only shows it when your hand is empty.",
 				InspectConfig.ArmMode.values(), () -> cfg.armMode, v -> cfg.armMode = v, m -> m.label));
 		general.add(new Slider("Reach", "How far out in front the item is held while inspecting. Higher keeps more of the screen clear.",
-				0.0f, 0.25f, 0.005f, () -> cfg.reach, v -> cfg.reach = v, v -> String.format("%.3f", v)));
+				0.0f, 0.50f, 0.005f, () -> cfg.reach, v -> cfg.reach = v, v -> String.format("%.3f", v)));
 		tabs.add(general);
 
 		List<Row> behaviour = new ArrayList<>();
