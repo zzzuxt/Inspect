@@ -60,6 +60,14 @@ public final class InspectController {
 	private static final float[] pivotFrom = new float[3];
 	private static float weight;
 	private static float armShown;
+	private static final float[] lag = new float[6];
+	private static final float[] lagVel = new float[6];
+	private static Pose wiggle = Pose.IDENTITY;
+	private static final float WIGGLE_STIFFNESS = 170.0f;
+	private static final float WIGGLE_DAMPING = 13.0f;
+	private static final float WIGGLE_ROTATION = 0.28f;
+	private static final float WIGGLE_FROM_MOVE = 65.0f;
+	private static final float WIGGLE_MAX = 6.0f;
 	private static final float ARM_RAISE_TIME = 0.30f;
 	private static final float ARM_LOWER_TIME = 0.45f;
 	private static long lastFrameNanos;
@@ -72,6 +80,10 @@ public final class InspectController {
 
 	public static Pose pose() {
 		return current;
+	}
+
+	public static Pose wiggle() {
+		return wiggle;
 	}
 
 	public static float armShown() {
@@ -211,6 +223,9 @@ public final class InspectController {
 		pivot[0] = pivot[1] = pivot[2] = 0;
 		weight = 0;
 		armShown = 0;
+		java.util.Arrays.fill(lag, 0);
+		java.util.Arrays.fill(lagVel, 0);
+		wiggle = Pose.IDENTITY;
 		lastSlot = -1;
 		lastStack = ItemStack.EMPTY;
 		lastSwinging = false;
@@ -283,8 +298,35 @@ public final class InspectController {
 		weight += (wTarget - weight) * (1.0f - (float) Math.exp(-dt / tau));
 		if (Math.abs(weight - wTarget) < 0.001f) weight = wTarget;
 
+		updateWiggle(dt);
+
 		if (active != null) armShown = Math.min(1.0f, armShown + dt / ARM_RAISE_TIME);
 		else armShown = Math.max(0.0f, armShown - dt / ARM_LOWER_TIME);
+	}
+
+	private static void updateWiggle(float dt) {
+		float[] target = {current.rx(), current.ry(), current.rz(), current.x(), current.y(), current.z()};
+		for (int c = 0; c < 3; c++) {
+			float diff = target[c] - lag[c];
+			if (Math.abs(diff) > 90.0f) lag[c] += Math.round(diff / 360.0f) * 360.0f;
+		}
+		int steps = Math.max(1, (int) Math.ceil(dt / (1.0f / 240.0f)));
+		float h = dt / steps;
+		for (int i = 0; i < steps; i++) {
+			for (int c = 0; c < 6; c++) {
+				float accel = WIGGLE_STIFFNESS * (target[c] - lag[c]) - WIGGLE_DAMPING * lagVel[c];
+				lagVel[c] += accel * h;
+				lag[c] += lagVel[c] * h;
+			}
+		}
+		float wx = (lag[0] - target[0]) * WIGGLE_ROTATION - (target[4] - lag[4]) * WIGGLE_FROM_MOVE;
+		float wy = (lag[1] - target[1]) * WIGGLE_ROTATION;
+		float wz = (lag[2] - target[2]) * WIGGLE_ROTATION + (target[3] - lag[3]) * WIGGLE_FROM_MOVE;
+		wiggle = new Pose(0, 0, 0, clampAbs(wx, WIGGLE_MAX), clampAbs(wy, WIGGLE_MAX), clampAbs(wz, WIGGLE_MAX));
+	}
+
+	private static float clampAbs(float v, float max) {
+		return max * (float) Math.tanh(v / max);
 	}
 
 	static float smoothstep(float e0, float e1, float x) {
