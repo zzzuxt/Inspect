@@ -2,7 +2,6 @@ package gg.zuxt.inspect.anim;
 
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.tags.ItemTags;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
@@ -46,7 +45,7 @@ public enum ItemCategory {
 		if (stack.has(DataComponents.FOOD) || stack.has(DataComponents.CONSUMABLE)
 				|| stack.has(DataComponents.POTION_CONTENTS)) return CONSUMABLE;
 		if (stack.has(DataComponents.WEAPON)) return MELEE;
-		if (stack.getItem() instanceof BlockItem) return BLOCK;
+		if (ArmGrip.isSolidBlock(stack)) return BLOCK;
 		return GLOBAL;
 	}
 

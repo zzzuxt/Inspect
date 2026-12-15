@@ -29,8 +29,8 @@ public class InspectConfigScreen extends Screen {
 	private static final int C_TEXT = 0xFFE4E4E4;
 	private static final int C_TEXT_DIM = 0xFF9C9C9C;
 	private static final int C_TEXT_FAINT = 0xFF626262;
-	private static final int C_ACCENT = 0xFFE3B341;
-	private static final int C_ACCENT_DARK = 0xFF7A5E1F;
+	private static final int[] ACCENT_PRESETS = {
+			0xFFE3B341, 0xFFE8803A, 0xFFE06A7E, 0xFFA07CE0, 0xFF4FA8E0, 0xFF4CC26A, 0xFFA6D13A, 0xFFD8D8D8};
 	private static final int C_TRACK = 0xFF2E2E2E;
 	private static final int C_KNOB = 0xFFC4C4C4;
 	private static final int C_KNOB_HI = 0xFFF0F0F0;
@@ -39,7 +39,10 @@ public class InspectConfigScreen extends Screen {
 	private static final int PANEL_W = 236;
 	private static final int HEADER_H = 18;
 	private static final int TABS_H = 15;
-	private static final int FOOTER_H = 46;
+	private static final int FOOTER_H_FULL = 46;
+	private static final int FOOTER_H_SMALL = 22;
+	private static final int GEAR = 12;
+	private static final int MENU_TAB = 3;
 	private static final int ROW_H = 18;
 	private static final int SECTION_H = 14;
 
@@ -67,16 +70,14 @@ public class InspectConfigScreen extends Screen {
 	private long lastNanos;
 	private float dt;
 	private float resetConfirm;
+	private int mainTab;
 
-	// layout (recomputed each frame)
 	private int px, py, ph, cx, cy, cw, ch, footY;
 
 	public InspectConfigScreen(Screen parent) {
 		super(Component.literal("Inspect Settings"));
 		this.parent = parent;
 	}
-
-	// ------------------------------------------------------------------ setup
 
 	@Override
 	protected void init() {
@@ -130,12 +131,35 @@ public class InspectConfigScreen extends Screen {
 		}
 		tabs.add(items);
 
+		List<Row> menu = new ArrayList<>();
+		menu.add(new Section("Look"));
+		menu.add(new AccentRow());
+		menu.add(new Slider("Accent Hue", "Fine-tune the accent colour.",
+				0f, 359f, 1f, () -> hueOf(cfg.menuAccent), v -> cfg.menuAccent = fromHue(v), v -> Math.round(v) + "\u00b0"));
+		menu.add(new Slider("Panel Opacity", "How see-through the panel background is.",
+				0.4f, 1.0f, 0.01f, () -> cfg.menuOpacity, v -> cfg.menuOpacity = v, v -> Math.round(v * 100) + "%"));
+		menu.add(new Slider("Backdrop Dim", "How much the game behind the menu is darkened.",
+				0.0f, 0.8f, 0.01f, () -> cfg.menuDim, v -> cfg.menuDim = v, v -> Math.round(v * 100) + "%"));
+		menu.add(new Cycle<>("Position", "Which side of the screen the panel sits on.",
+				InspectConfig.MenuPosition.values(), () -> cfg.menuPosition, v -> cfg.menuPosition = v, m -> m.label));
+		menu.add(new Section("Feel"));
+		menu.add(new Slider("Menu Animations", "Speed of the menu's own transitions.",
+				0.5f, 2.0f, 0.05f, () -> cfg.menuAnimSpeed, v -> cfg.menuAnimSpeed = v, v -> String.format("%.2fx", v)));
+		menu.add(new Toggle("Reduce Motion", "Turn off the menu's slide and fade transitions.",
+				() -> cfg.menuReduceMotion, v -> cfg.menuReduceMotion = v));
+		menu.add(new Toggle("Click Sounds", "Play the vanilla click sound when using the menu.",
+				() -> cfg.menuSounds, v -> cfg.menuSounds = v));
+		menu.add(new Toggle("Descriptions", "Show the description strip at the bottom of the panel.",
+				() -> cfg.menuDescriptions, v -> cfg.menuDescriptions = v));
+		tabs.add(menu);
+
 		buttons[0] = new Button("Preview", () -> {
 			if (minecraft.player != null) InspectController.preview();
 		});
 		buttons[1] = new Button("Reset", () -> {
 			if (resetConfirm > 0) {
-				cfg.resetToDefaults();
+				if (tab == MENU_TAB) cfg.resetMenuToDefaults();
+				else cfg.resetToDefaults();
 				resetConfirm = 0;
 			} else {
 				resetConfirm = 2.5f;
@@ -162,30 +186,46 @@ public class InspectConfigScreen extends Screen {
 		InspectConfig.save();
 	}
 
-	// ------------------------------------------------------------------ layout
-
 	private void layout() {
-		ph = Math.min(222, this.height - 16);
-		int baseX = this.width < PANEL_W * 2 + 40 ? (this.width - PANEL_W) / 2 : 14;
+		ph = Math.min(276, this.height - 16);
+		int baseX;
+		int dir;
+		InspectConfig.MenuPosition pos = this.width < PANEL_W * 2 + 40 ? InspectConfig.MenuPosition.CENTER : cfg.menuPosition;
+		switch (pos) {
+			case RIGHT -> {
+				baseX = this.width - PANEL_W - 14;
+				dir = 1;
+			}
+			case CENTER -> {
+				baseX = (this.width - PANEL_W) / 2;
+				dir = 0;
+			}
+			default -> {
+				baseX = 14;
+				dir = -1;
+			}
+		}
 		float e = easeOutCubic(open) * (1 - easeInCubic(close));
-		px = baseX - Math.round((1 - e) * 14);
+		px = baseX + dir * Math.round((1 - e) * 14);
 		py = (this.height - ph) / 2;
 		cx = px + 7;
 		cw = PANEL_W - 14;
 		cy = py + HEADER_H + TABS_H + 4;
-		footY = py + ph - FOOTER_H;
+		footY = py + ph - footerH();
 		ch = footY - cy - 2;
+	}
+
+	private int footerH() {
+		return cfg.menuDescriptions ? FOOTER_H_FULL : FOOTER_H_SMALL;
 	}
 
 	private float alpha() {
 		return easeOutCubic(open) * (1 - easeInCubic(close));
 	}
 
-	// ------------------------------------------------------------------ rendering
-
 	@Override
 	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		int a = Math.round(alpha() * 0x50);
+		int a = Math.round(alpha() * cfg.menuDim * 255);
 		g.fill(0, 0, this.width, this.height, a << 24);
 	}
 
@@ -194,6 +234,8 @@ public class InspectConfigScreen extends Screen {
 		long now = System.nanoTime();
 		dt = lastNanos == 0 ? 0 : Math.min(0.1f, (now - lastNanos) / 1.0E9f);
 		lastNanos = now;
+		float rawDt = dt;
+		dt = cfg.menuReduceMotion ? 1.0f : dt * cfg.menuAnimSpeed;
 
 		open = Math.min(1, open + dt / 0.22f);
 		if (closing) {
@@ -205,14 +247,14 @@ public class InspectConfigScreen extends Screen {
 		}
 		tabSwitch = Math.min(1, tabSwitch + dt / 0.18f);
 		descAnim = Math.min(1, descAnim + dt / 0.15f);
-		if (resetConfirm > 0) resetConfirm = Math.max(0, resetConfirm - dt);
+		if (resetConfirm > 0) resetConfirm = Math.max(0, resetConfirm - rawDt);
 
 		layout();
 		float a = alpha();
 		if (a <= 0.01f) return;
 
 		drawPanel(g, a);
-		drawHeader(g, a);
+		drawHeader(g, mouseX, mouseY, a);
 		drawTabs(g, mouseX, mouseY, a);
 		drawContent(g, mouseX, mouseY, a);
 		drawFooter(g, mouseX, mouseY, a);
@@ -222,28 +264,84 @@ public class InspectConfigScreen extends Screen {
 
 	private void drawPanel(GuiGraphicsExtractor g, float a) {
 		int x1 = px, y1 = py, x2 = px + PANEL_W, y2 = py + ph;
-		g.fill(x1 + 2, y1 + 2, x2 + 2, y2 + 2, col(0x66000000, a)); // hard drop shadow
-		g.fill(x1, y1, x2, y2, col(C_BLACK, a));
-		g.fill(x1 + 1, y1 + 1, x2 - 1, y2 - 1, col(C_FILL, a));
-		g.fill(x1 + 1, y1 + 1, x2 - 1, y1 + 2, col(C_BEVEL_HI, a));
-		g.fill(x1 + 1, y1 + 1, x1 + 2, y2 - 1, col(C_BEVEL_HI, a));
-		g.fill(x1 + 1, y2 - 2, x2 - 1, y2 - 1, col(C_BEVEL_LO, a));
-		g.fill(x2 - 2, y1 + 1, x2 - 1, y2 - 1, col(C_BEVEL_LO, a));
+		float o = a * cfg.menuOpacity;
+		g.fill(x1 + 2, y1 + 2, x2 + 2, y2 + 2, col(0x66000000, o));
+		g.fill(x1, y1 + 1, x1 + 1, y2 - 1, col(C_BLACK, a));
+		g.fill(x2 - 1, y1 + 1, x2, y2 - 1, col(C_BLACK, a));
+		g.fill(x1, y1, x2, y1 + 1, col(C_BLACK, a));
+		g.fill(x1, y2 - 1, x2, y2, col(C_BLACK, a));
+		g.fill(x1 + 1, y1 + 1, x2 - 1, y2 - 1, col(C_FILL, o));
+		g.fill(x1 + 1, y1 + 1, x2 - 1, y1 + 2, col(C_BEVEL_HI, o));
+		g.fill(x1 + 1, y1 + 2, x1 + 2, y2 - 1, col(C_BEVEL_HI, o));
+		g.fill(x1 + 2, y2 - 2, x2 - 1, y2 - 1, col(C_BEVEL_LO, o));
+		g.fill(x2 - 2, y1 + 2, x2 - 1, y2 - 2, col(C_BEVEL_LO, o));
 	}
 
-	private void drawHeader(GuiGraphicsExtractor g, float a) {
+	private void drawHeader(GuiGraphicsExtractor g, int mx, int my, float a) {
 		int x1 = px + 2, y1 = py + 2, x2 = px + PANEL_W - 2, y2 = py + HEADER_H;
-		g.fill(x1, y1, x2, y2, col(C_HEADER, a));
+		g.fill(x1, y1, x2, y2, col(C_HEADER, a * cfg.menuOpacity));
 		g.fill(x1, y2, x2, y2 + 1, col(C_BLACK, a));
-		g.fill(px + 7, py + 7, px + 11, py + 11, col(C_ACCENT, a));
+		g.fill(px + 7, py + 7, px + 11, py + 11, col(accent(), a));
 		g.text(font, "Inspect", px + 15, py + 6, col(C_TEXT, a), true);
 		String key = Inspect.inspectKey != null ? Inspect.inspectKey.getTranslatedKeyMessage().getString() : "?";
 		String hint = "[" + key + "] to inspect";
-		g.text(font, hint, px + PANEL_W - 8 - font.width(hint), py + 6, col(C_TEXT_FAINT, a), false);
+		g.text(font, hint, gearX() - 6 - font.width(hint), py + 6, col(C_TEXT_FAINT, a), false);
+		drawGear(g, mx, my, a);
+	}
+
+	private int gearX() {
+		return px + PANEL_W - 4 - GEAR;
+	}
+
+	private int gearY() {
+		return py + 4;
+	}
+
+	private boolean overGear(double mx, double my) {
+		return mx >= gearX() && mx < gearX() + GEAR && my >= gearY() && my < gearY() + GEAR;
+	}
+
+	private float gearHover;
+	private float gearSpin;
+
+	private void drawGear(GuiGraphicsExtractor g, int mx, int my, float a) {
+		boolean on = tab == MENU_TAB;
+		boolean hov = !closing && overGear(mx, my);
+		gearHover += ((hov ? 1 : 0) - gearHover) * (1 - (float) Math.exp(-dt / 0.05f));
+		gearSpin += ((on ? 1 : 0) - gearSpin) * (1 - (float) Math.exp(-dt / 0.06f));
+		int x = gearX(), y = gearY();
+		g.fill(x, y, x + GEAR, y + GEAR, col(C_BLACK, a));
+		g.fill(x + 1, y + 1, x + GEAR - 1, y + GEAR - 1, col(lerpColor(0xFF2B2B2B, 0xFF383838, Math.max(gearHover, gearSpin)), a));
+		g.fill(x + 1, y + 1, x + GEAR - 1, y + 2, col(0xFF464646, a));
+		g.fill(x + 1, y + GEAR - 2, x + GEAR - 1, y + GEAR - 1, col(lerpColor(0xFF1A1A1A, accent(), Math.max(gearHover, gearSpin)), a));
+		int c = col(lerpColor(C_TEXT_DIM, accent(), Math.max(gearSpin, gearHover * 0.6f)), a);
+		int ox = x + 2, oy = y + 2;
+		g.fill(ox + 2, oy + 1, ox + 6, oy + 7, c);
+		g.fill(ox + 1, oy + 2, ox + 7, oy + 6, c);
+		g.fill(ox + 3, oy, ox + 5, oy + 8, c);
+		g.fill(ox, oy + 3, ox + 8, oy + 5, c);
+		if (gearSpin > 0.5f) {
+			g.fill(ox + 1, oy + 1, ox + 2, oy + 2, c);
+			g.fill(ox + 6, oy + 1, ox + 7, oy + 2, c);
+			g.fill(ox + 1, oy + 6, ox + 2, oy + 7, c);
+			g.fill(ox + 6, oy + 6, ox + 7, oy + 7, c);
+		}
+		g.fill(ox + 3, oy + 3, ox + 5, oy + 5, col(lerpColor(0xFF2B2B2B, 0xFF383838, Math.max(gearHover, gearSpin)), a));
 	}
 
 	private void drawTabs(GuiGraphicsExtractor g, int mx, int my, float a) {
 		int ty = py + HEADER_H + 1;
+		if (tab == MENU_TAB) {
+			boolean hov = !closing && mx >= cx && mx < cx + 40 && my >= ty && my < ty + TABS_H;
+			g.text(font, "<  Back", cx + 2, ty + 4, col(hov ? C_TEXT : C_TEXT_DIM, a), hov);
+			String t = "Menu Settings";
+			g.text(font, t, cx + cw - 2 - font.width(t), ty + 4, col(C_TEXT, a), true);
+			float targetX = cx + cw - 4 - font.width(t);
+			float targetW = font.width(t) + 4;
+			moveUnderline(targetX, targetW);
+			drawUnderline(g, ty, a);
+			return;
+		}
 		int segW = cw / TAB_NAMES.length;
 		for (int i = 0; i < TAB_NAMES.length; i++) {
 			int sx = cx + i * segW;
@@ -253,8 +351,11 @@ public class InspectConfigScreen extends Screen {
 			g.text(font, TAB_NAMES[i], sx + (segW - tw) / 2, ty + 4, col(c, a), i == tab);
 		}
 		int tw = font.width(TAB_NAMES[tab]);
-		float targetX = cx + tab * segW + (segW - tw) / 2.0f - 2;
-		float targetW = tw + 4;
+		moveUnderline(cx + tab * segW + (segW - tw) / 2.0f - 2, tw + 4);
+		drawUnderline(g, ty, a);
+	}
+
+	private void moveUnderline(float targetX, float targetW) {
 		if (underlineX < 0) {
 			underlineX = targetX;
 			underlineW = targetW;
@@ -262,9 +363,12 @@ public class InspectConfigScreen extends Screen {
 		float k = 1 - (float) Math.exp(-dt / 0.045f);
 		underlineX += (targetX - underlineX) * k;
 		underlineW += (targetW - underlineW) * k;
+	}
+
+	private void drawUnderline(GuiGraphicsExtractor g, int ty, float a) {
 		int ux = Math.round(underlineX);
 		g.fill(cx, ty + TABS_H, cx + cw, ty + TABS_H + 1, col(0xFF2C2C2C, a));
-		g.fill(ux, ty + TABS_H - 1, ux + Math.round(underlineW), ty + TABS_H + 1, col(C_ACCENT, a));
+		g.fill(ux, ty + TABS_H - 1, ux + Math.round(underlineW), ty + TABS_H + 1, col(accent(), a));
 	}
 
 	private void drawContent(GuiGraphicsExtractor g, int mx, int my, float a) {
@@ -279,6 +383,7 @@ public class InspectConfigScreen extends Screen {
 		float te = easeOutCubic(tabSwitch);
 		float ca = a * te;
 		int slideX = Math.round((1 - te) * 8 * Integer.signum(tab - prevTab));
+		if (cfg.menuReduceMotion) slideX = 0;
 
 		boolean mouseIn = !closing && mx >= cx && mx < cx + cw && my >= cy && my < cy + ch;
 		hoveredRow = null;
@@ -298,7 +403,6 @@ public class InspectConfigScreen extends Screen {
 		}
 		g.disableScissor();
 
-		// scrollbar: 2px, only when needed
 		if (maxScroll > 0) {
 			int barH = Math.max(12, Math.round(ch * (ch / (float) total)));
 			int barY = cy + Math.round((ch - barH) * (scroll / maxScroll));
@@ -309,8 +413,13 @@ public class InspectConfigScreen extends Screen {
 
 	private void drawFooter(GuiGraphicsExtractor g, int mx, int my, float a) {
 		g.fill(px + 2, footY, px + PANEL_W - 2, footY + 1, col(C_BLACK, a));
-		g.fill(px + 2, footY + 1, px + PANEL_W - 2, py + ph - 2, col(0xFF181818, a));
+		g.fill(px + 2, footY + 1, px + PANEL_W - 2, py + ph - 2, col(0xFF181818, a * cfg.menuOpacity));
 
+		if (cfg.menuDescriptions) drawDescription(g, a);
+		drawButtons(g, mx, my, a);
+	}
+
+	private void drawDescription(GuiGraphicsExtractor g, float a) {
 		String desc = hoveredRow != null ? hoveredRow.desc : "Hover a setting for details.";
 		if (!desc.equals(descShown)) {
 			descShown = desc;
@@ -318,7 +427,9 @@ public class InspectConfigScreen extends Screen {
 		}
 		int dc = hoveredRow != null ? C_TEXT_DIM : C_TEXT_FAINT;
 		g.textWithWordWrap(font, Component.literal(descShown), cx, footY + 5, cw, col(dc, a * (0.25f + 0.75f * easeOutCubic(descAnim))), false);
+	}
 
+	private void drawButtons(GuiGraphicsExtractor g, int mx, int my, float a) {
 		int by = py + ph - 19;
 		int gap = 4;
 		int bw = (cw - gap * 2) / 3;
@@ -330,11 +441,10 @@ public class InspectConfigScreen extends Screen {
 			b.h = 14;
 		}
 		buttons[0].enabled = minecraft.player != null && cfg.enabled;
+		buttons[0].label = "Preview";
 		buttons[1].label = resetConfirm > 0 ? "Confirm?" : "Reset";
 		for (Button b : buttons) b.draw(g, mx, my, a);
 	}
-
-	// ------------------------------------------------------------------ input
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
@@ -342,15 +452,24 @@ public class InspectConfigScreen extends Screen {
 		double mx = e.x(), my = e.y();
 		int button = e.button();
 
+		if (button == 0 && overGear(mx, my)) {
+			switchTab(tab == MENU_TAB ? mainTab : MENU_TAB);
+			click();
+			return true;
+		}
+
 		int ty = py + HEADER_H + 1;
 		int segW = cw / TAB_NAMES.length;
-		if (button == 0 && my >= ty && my < ty + TABS_H && mx >= cx && mx < cx + cw) {
+		if (tab == MENU_TAB) {
+			if (button == 0 && my >= ty && my < ty + TABS_H && mx >= cx && mx < cx + 40) {
+				switchTab(mainTab);
+				click();
+				return true;
+			}
+		} else if (button == 0 && my >= ty && my < ty + TABS_H && mx >= cx && mx < cx + cw) {
 			int i = (int) ((mx - cx) / segW);
 			if (i >= 0 && i < TAB_NAMES.length && i != tab) {
-				prevTab = tab;
-				tab = i;
-				tabSwitch = 0;
-				scroll = scrollTarget = 0;
+				switchTab(i);
 				click();
 			}
 			return true;
@@ -411,17 +530,25 @@ public class InspectConfigScreen extends Screen {
 			s.nudge(e.key() == GLFW.GLFW_KEY_RIGHT ? 1 : -1);
 			return true;
 		}
-		if (e.key() == GLFW.GLFW_KEY_TAB) {
-			prevTab = tab;
-			tab = (tab + 1) % TAB_NAMES.length;
-			tabSwitch = 0;
-			scroll = scrollTarget = 0;
+		if (e.key() == GLFW.GLFW_KEY_TAB && tab != MENU_TAB) {
+			switchTab((tab + 1) % TAB_NAMES.length);
 			return true;
 		}
 		return super.keyPressed(e);
 	}
 
+	private void switchTab(int to) {
+		if (to == tab) return;
+		if (to != MENU_TAB) mainTab = to;
+		prevTab = tab;
+		tab = to;
+		tabSwitch = 0;
+		resetConfirm = 0;
+		scroll = scrollTarget = 0;
+	}
+
 	private void click() {
+		if (!cfg.menuSounds) return;
 		minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
 	}
 
@@ -446,7 +573,7 @@ public class InspectConfigScreen extends Screen {
 		void draw(GuiGraphicsExtractor g, int x, int y, int w, int mx, int my, float a) {
 			if (hover > 0.01f) {
 				g.fill(x - 3, y, x + w + 3, y + ROW_H, col(0x14FFFFFF, a * hover));
-				g.fill(x - 3, y, x - 2, y + ROW_H, col(C_ACCENT, a * hover));
+				g.fill(x - 3, y, x - 2, y + ROW_H, col(accent(), a * hover));
 			}
 			g.text(font, label, x + 2, y + 5, col(C_TEXT, a), true);
 		}
@@ -455,8 +582,7 @@ public class InspectConfigScreen extends Screen {
 			return false;
 		}
 
-		void drag(double mx, int x, int w) {
-		}
+		void drag(double mx, int x, int w) {}
 	}
 
 	private final class Section extends Row {
@@ -503,9 +629,9 @@ public class InspectConfigScreen extends Screen {
 
 			int tx = x + w - 24, ty = y + 4;
 			g.fill(tx, ty, tx + 22, ty + 10, col(C_BLACK, a));
-			g.fill(tx + 1, ty + 1, tx + 21, ty + 9, col(lerpColor(C_TRACK, C_ACCENT_DARK, k), a));
+			g.fill(tx + 1, ty + 1, tx + 21, ty + 9, col(lerpColor(C_TRACK, accentDark(), k), a));
 			int kx = tx + 1 + Math.round(k * 12);
-			knob(g, kx, ty + 1, 8, 8, lerpColor(C_KNOB, 0xFFF2D27A, k * hover * 0.6f), a);
+			knob(g, kx, ty + 1, 8, 8, lerpColor(C_KNOB, accent(), k * hover * 0.6f), a);
 		}
 
 		@Override
@@ -524,7 +650,8 @@ public class InspectConfigScreen extends Screen {
 		final Function<Float, String> fmt;
 		float shown = Float.NaN;
 
-		Slider(String label, String desc, float min, float max, float step, Supplier<Float> get, Consumer<Float> set, Function<Float, String> fmt) {
+		Slider(String label, String desc, float min, float max, float step, Supplier<Float> get, Consumer<Float> set,
+			   Function<Float, String> fmt) {
 			super(label, desc);
 			this.min = min;
 			this.max = max;
@@ -548,9 +675,9 @@ public class InspectConfigScreen extends Screen {
 			g.fill(tx, cyy - 2, tx + TRACK_W, cyy + 2, col(C_BLACK, a));
 			g.fill(tx + 1, cyy - 1, tx + TRACK_W - 1, cyy + 1, col(C_TRACK, a));
 			int hx = tx + Math.round(shown * (TRACK_W - 6));
-			g.fill(tx + 1, cyy - 1, hx + 1, cyy + 1, col(C_ACCENT_DARK, a));
+			g.fill(tx + 1, cyy - 1, hx + 1, cyy + 1, col(accentDark(), a));
 			g.fill(hx, cyy - 6, hx + 6, cyy + 6, col(C_BLACK, a));
-			knob(g, hx + 1, cyy - 5, 4, 10, lerpColor(C_KNOB, 0xFFF2D27A, hover * 0.6f), a);
+			knob(g, hx + 1, cyy - 5, 4, 10, lerpColor(C_KNOB, accent(), hover * 0.6f), a);
 		}
 
 		@Override
@@ -600,7 +727,7 @@ public class InspectConfigScreen extends Screen {
 			super.draw(g, x, y, w, mx, my, a);
 			String v = name.apply(get.get());
 			int right = x + w - 2;
-			int arrowC = col(lerpColor(C_TEXT_FAINT, C_ACCENT, hover), a);
+			int arrowC = col(lerpColor(C_TEXT_FAINT, accent(), hover), a);
 			g.text(font, ">", right - font.width(">"), y + 5, arrowC, false);
 			int vx = right - font.width(">") - 4 - font.width(v);
 			g.text(font, v, vx, y + 5, col(C_TEXT, a), true);
@@ -644,10 +771,84 @@ public class InspectConfigScreen extends Screen {
 			g.fill(x, y, x + w, y + h, col(C_BLACK, a));
 			g.fill(x + 1, y + 1, x + w - 1, y + h - 1, col(lerpColor(0xFF2B2B2B, 0xFF363636, hover), a));
 			g.fill(x + 1, y + 1, x + w - 1, y + 2, col(lerpColor(0xFF444444, 0xFF525252, hover), a));
-			g.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, col(lerpColor(0xFF1A1A1A, C_ACCENT, hover), a));
+			g.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, col(lerpColor(0xFF1A1A1A, accent(), hover), a));
 			int tc = !enabled ? C_TEXT_FAINT : lerpColor(C_TEXT_DIM, C_TEXT, hover);
 			g.text(font, label, x + (w - font.width(label)) / 2, y + 3, col(tc, a), enabled);
 		}
+	}
+
+	private final class AccentRow extends Row {
+		static final int SW = 9;
+		static final int GAP = 3;
+
+		AccentRow() {
+			super("Accent", "Colour used for highlights, toggles and sliders.");
+		}
+
+		int swatchStart(int x, int w) {
+			int total = ACCENT_PRESETS.length * SW + (ACCENT_PRESETS.length - 1) * GAP;
+			return x + w - 2 - total;
+		}
+
+		@Override
+		void draw(GuiGraphicsExtractor g, int x, int y, int w, int mx, int my, float a) {
+			super.draw(g, x, y, w, mx, my, a);
+			int sx = swatchStart(x, w);
+			for (int i = 0; i < ACCENT_PRESETS.length; i++) {
+				int bx = sx + i * (SW + GAP), by = y + 4;
+				boolean sel = (cfg.menuAccent | 0xFF000000) == ACCENT_PRESETS[i];
+				boolean hov = mx >= bx && mx < bx + SW && my >= by && my < by + SW;
+				g.fill(bx - 1, by - 1, bx + SW + 1, by + SW + 1, col(sel ? 0xFFFFFFFF : hov ? 0xFF8A8A8A : C_BLACK, a));
+				g.fill(bx, by, bx + SW, by + SW, col(ACCENT_PRESETS[i], a));
+				g.fill(bx, by, bx + SW, by + 1, col(0x40FFFFFF, a));
+			}
+		}
+
+		@Override
+		boolean mouseDown(double mx, int x, int w, int button) {
+			if (button != 0) return false;
+			int sx = swatchStart(x, w);
+			int i = (int) Math.floor((mx - sx) / (SW + GAP));
+			if (i < 0 || i >= ACCENT_PRESETS.length) return false;
+			if (mx - sx - i * (SW + GAP) >= SW) return false;
+			cfg.menuAccent = ACCENT_PRESETS[i];
+			return true;
+		}
+	}
+
+	private int accent() {
+		return cfg.menuAccent | 0xFF000000;
+	}
+
+	private int accentDark() {
+		int c = accent();
+		int r = ((c >> 16) & 0xFF) * 54 / 100, gg = ((c >> 8) & 0xFF) * 54 / 100, b = (c & 0xFF) * 54 / 100;
+		return 0xFF000000 | (r << 16) | (gg << 8) | b;
+	}
+
+	private static float hueOf(int c) {
+		float r = ((c >> 16) & 0xFF) / 255f, g = ((c >> 8) & 0xFF) / 255f, b = (c & 0xFF) / 255f;
+		float max = Math.max(r, Math.max(g, b)), min = Math.min(r, Math.min(g, b)), d = max - min;
+		if (d < 1.0E-4f) return 0;
+		float h;
+		if (max == r) h = ((g - b) / d) % 6;
+		else if (max == g) h = (b - r) / d + 2;
+		else h = (r - g) / d + 4;
+		h *= 60;
+		return h < 0 ? h + 360 : h;
+	}
+
+	private static int fromHue(float h) {
+		float s = 0.68f, v = 0.90f;
+		float c = v * s, x = c * (1 - Math.abs((h / 60f) % 2 - 1)), m = v - c;
+		float r, g, b;
+		if (h < 60) { r = c; g = x; b = 0; }
+		else if (h < 120) { r = x; g = c; b = 0; }
+		else if (h < 180) { r = 0; g = c; b = x; }
+		else if (h < 240) { r = 0; g = x; b = c; }
+		else if (h < 300) { r = x; g = 0; b = c; }
+		else { r = c; g = 0; b = x; }
+		return 0xFF000000 | (Math.round((r + m) * 255) << 16) | (Math.round((g + m) * 255) << 8) | Math.round((b + m) * 255);
 	}
 
 	private static void knob(GuiGraphicsExtractor g, int x, int y, int w, int h, int c, float a) {

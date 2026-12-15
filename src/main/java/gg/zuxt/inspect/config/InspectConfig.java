@@ -26,6 +26,7 @@ public final class InspectConfig {
 		OFF("Off"), INSPECT("While Inspecting"), ALWAYS("Always");
 
 		public final String label;
+
 		ArmMode(String label) {
 			this.label = label;
 		}
@@ -46,6 +47,25 @@ public final class InspectConfig {
 	public float interruptFade = 0.16f;
 	public boolean idleSway = true;
 	public boolean lowerOffhand = true;
+
+	public enum MenuPosition {
+		LEFT("Left"), CENTER("Centre"), RIGHT("Right");
+
+		public final String label;
+
+		MenuPosition(String label) {
+			this.label = label;
+		}
+	}
+
+	public int menuAccent = 0xFFE3B341;
+	public float menuOpacity = 0.94f;
+	public float menuDim = 0.30f;
+	public float menuAnimSpeed = 1.0f;
+	public boolean menuReduceMotion = false;
+	public boolean menuSounds = true;
+	public boolean menuDescriptions = true;
+	public MenuPosition menuPosition = MenuPosition.LEFT;
 
 	public Map<String, Boolean> categories = defaultCategories();
 
@@ -128,6 +148,18 @@ public final class InspectConfig {
 		categories = defaultCategories();
 	}
 
+	public void resetMenuToDefaults() {
+		InspectConfig d = new InspectConfig();
+		menuAccent = d.menuAccent;
+		menuOpacity = d.menuOpacity;
+		menuDim = d.menuDim;
+		menuAnimSpeed = d.menuAnimSpeed;
+		menuReduceMotion = d.menuReduceMotion;
+		menuSounds = d.menuSounds;
+		menuDescriptions = d.menuDescriptions;
+		menuPosition = d.menuPosition;
+	}
+
 	private void sanitize() {
 		speed = clamp(speed, 0.25f, 3.0f, 1.0f);
 		duration = clamp(duration, 0.5f, 3.0f, 1.0f);
@@ -135,6 +167,11 @@ public final class InspectConfig {
 		rareChance = clamp(rareChance, 0.0f, 1.0f, 0.05f);
 		interruptFade = clamp(interruptFade, 0.05f, 0.6f, 0.16f);
 		if (armMode == null) armMode = ArmMode.INSPECT;
+		menuAccent |= 0xFF000000;
+		menuOpacity = clamp(menuOpacity, 0.4f, 1.0f, 0.94f);
+		menuDim = clamp(menuDim, 0.0f, 0.8f, 0.30f);
+		menuAnimSpeed = clamp(menuAnimSpeed, 0.5f, 2.0f, 1.0f);
+		if (menuPosition == null) menuPosition = MenuPosition.LEFT;
 		Map<String, Boolean> fixed = defaultCategories();
 		if (categories != null) {
 			for (Map.Entry<String, Boolean> e : categories.entrySet()) {

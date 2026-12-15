@@ -3,17 +3,20 @@ package gg.zuxt.inspect.mixin;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import gg.zuxt.inspect.InspectController;
+import gg.zuxt.inspect.anim.ArmGrip;
 import gg.zuxt.inspect.anim.Pose;
 import gg.zuxt.inspect.config.InspectConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.ItemInHandRenderer;
+import net.minecraft.client.model.effects.SpearAnimations;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.SwingAnimationType;
+import org.joml.Quaternionf;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -24,21 +27,34 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ItemInHandRenderer.class)
 public abstract class ItemInHandRendererMixin {
-	@Unique private static final float HAND_X = 0.56f, HAND_Y = -0.52f, HAND_Z = -0.72f;
+	@Unique
+	private static final float HAND_X = 0.56f, HAND_Y = -0.52f, HAND_Z = -0.72f;
 
-	@Unique private static final float ARM_GRIP_X = -0.10f, ARM_GRIP_Y = 0.03f, ARM_GRIP_Z = 0.06f;
+	@Shadow
+	@Final
+	private Minecraft minecraft;
 
-	@Shadow @Final private Minecraft minecraft;
+	@Shadow
+	private void applyItemArmTransform(PoseStack poseStack, HumanoidArm arm, float equipProgress) {}
 
-	@Shadow private void renderPlayerArm(PoseStack poseStack, SubmitNodeCollector collector, int light, float equipProgress, float swingProgress, HumanoidArm arm) {}
+	@Shadow
+	private void swingArm(float swingProgress, PoseStack poseStack, int side, HumanoidArm arm) {}
+
+	@Shadow
+	private void renderPlayerArm(PoseStack poseStack, SubmitNodeCollector collector, int light,
+								 float equipProgress, float swingProgress, HumanoidArm arm) {}
 
 	@Inject(method = "submitHandsWithItems", at = @At("HEAD"))
-	private void inspect$frame(float partialTick, PoseStack poseStack, SubmitNodeCollector collector, LocalPlayer player, int light, CallbackInfo ci) {
+	private void inspect$frame(float partialTick, PoseStack poseStack, SubmitNodeCollector collector,
+							   LocalPlayer player, int light, CallbackInfo ci) {
 		InspectController.frame(this.minecraft);
 	}
 
-	@Inject(method = "submitArmWithItem", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V", shift = At.Shift.AFTER))
-	private void inspect$apply(AbstractClientPlayer player, float partialTick, float pitch, InteractionHand hand, float swingProgress, ItemStack stack, float equipProgress, PoseStack poseStack, SubmitNodeCollector collector, int light, CallbackInfo ci) {
+	@Inject(method = "submitArmWithItem",
+			at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V", shift = At.Shift.AFTER))
+	private void inspect$apply(AbstractClientPlayer player, float partialTick, float pitch, InteractionHand hand,
+							   float swingProgress, ItemStack stack, float equipProgress, PoseStack poseStack,
+							   SubmitNodeCollector collector, int light, CallbackInfo ci) {
 		InspectConfig cfg = InspectConfig.get();
 		if (!cfg.enabled) return;
 
@@ -68,8 +84,10 @@ public abstract class ItemInHandRendererMixin {
 		}
 
 		if (cfg.armMode == InspectConfig.ArmMode.OFF || stack.isEmpty()) return;
-		if (stack.has(DataComponents.MAP_ID) || player.isInvisible() || player.isScoping()) return;
+		if (player.isInvisible() || player.isScoping()) return;
 		if (player.isUsingItem() && player.getUsedItemHand() == hand) return;
+		ArmGrip grip = ArmGrip.of(stack);
+		if (grip == ArmGrip.NONE) return;
 
 		float slide;
 		if (cfg.armMode == InspectConfig.ArmMode.ALWAYS) {
@@ -81,8 +99,20 @@ public abstract class ItemInHandRendererMixin {
 		}
 
 		poseStack.pushPose();
-		poseStack.translate(side * ARM_GRIP_X, ARM_GRIP_Y - slide, ARM_GRIP_Z);
-		this.renderPlayerArm(poseStack, collector, light, equipProgress, swingProgress, arm);
+		poseStack.translate(0, -slide, 0);
+		this.applyItemArmTransform(poseStack, arm, equipProgress);
+		int sideInt = arm == HumanoidArm.RIGHT ? 1 : -1;
+		SwingAnimationType swingType = stack.getSwingAnimation().type();
+		if (swingType == SwingAnimationType.WHACK) {
+			this.swingArm(swingProgress, poseStack, sideInt, arm);
+		} else if (swingType == SwingAnimationType.STAB) {
+			SpearAnimations.firstPersonAttack(swingProgress, poseStack, sideInt, arm);
+		}
+		poseStack.translate(-side * HAND_X, -HAND_Y, -HAND_Z);
+		poseStack.translate(side * grip.gx, grip.gy, grip.gz);
+		poseStack.mulPose(new Quaternionf(grip.qx, side * grip.qy, side * grip.qz, grip.qw));
+		poseStack.translate(-side * ArmGrip.FIST_X, -ArmGrip.FIST_Y, -ArmGrip.FIST_Z);
+		this.renderPlayerArm(poseStack, collector, light, 0.0f, 0.0f, arm);
 		poseStack.popPose();
 	}
 }

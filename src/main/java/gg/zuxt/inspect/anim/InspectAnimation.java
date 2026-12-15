@@ -11,6 +11,15 @@ public final class InspectAnimation {
 	private final float[][] tangents;
 	public final float pivotX, pivotY, pivotZ;
 	public final float swayScale;
+	private final float[] pace;
+
+	private static final float RAISE_PACE = 0.62f;
+	private static final float MIDDLE_PACE = 1.35f;
+	private static final float RETURN_PACE = 0.85f;
+	private static final int TABLE = 512;
+
+	private float cachedDuration = Float.NaN;
+	private final float[] timeTable = new float[TABLE + 1];
 
 	private InspectAnimation(Builder b) {
 		this.id = b.id;
@@ -18,18 +27,23 @@ public final class InspectAnimation {
 		int n = b.keys.size();
 		this.times = new float[n];
 		this.poses = new Pose[n];
-
 		for (int i = 0; i < n; i++) {
 			times[i] = b.keys.get(i).t;
 			poses[i] = b.keys.get(i).pose;
 		}
-
 		this.pivotX = b.px;
 		this.pivotY = b.py;
 		this.pivotZ = b.pz;
 		this.swayScale = b.sway;
+		this.pace = new float[n - 1];
+		for (int i = 0; i < n - 1; i++) {
+			Float custom = b.keys.get(i + 1).pace;
+			if (custom != null) pace[i] = custom;
+			else if (i == 0) pace[i] = RAISE_PACE;
+			else if (i == n - 2) pace[i] = RETURN_PACE;
+			else pace[i] = MIDDLE_PACE;
+		}
 		this.tangents = new float[n][6];
-
 		for (int i = 1; i < n - 1; i++) {
 			float dt = times[i + 1] - times[i - 1];
 			for (int c = 0; c < 6; c++) {
@@ -43,25 +57,58 @@ public final class InspectAnimation {
 	}
 
 	public float length(float durationMul) {
-		int n = times.length;
-		float in = times[1];
-		float mid = times[n - 2] - times[1];
-		float out = 1.0f - times[n - 2];
-		return baseSeconds * (in + mid * durationMul + out);
+		buildTable(durationMul);
+		return timeTable[TABLE];
 	}
 
 	public float normalized(float seconds, float durationMul) {
-		int n = times.length;
-		float a = times[1];
-		float b = times[n - 2];
-		float inS = a * baseSeconds;
-		float midS = (b - a) * baseSeconds * durationMul;
-		float outS = (1.0f - b) * baseSeconds;
+		buildTable(durationMul);
 		if (seconds <= 0) return 0;
-		if (seconds < inS) return seconds / inS * a;
-		if (seconds < inS + midS) return a + (seconds - inS) / midS * (b - a);
-		float k = outS <= 0 ? 1 : Math.min(1.0f, (seconds - inS - midS) / outS);
-		return b + k * (1.0f - b);
+		if (seconds >= timeTable[TABLE]) return 1;
+		int lo = 0, hi = TABLE;
+		while (hi - lo > 1) {
+			int mid = (lo + hi) >>> 1;
+			if (timeTable[mid] <= seconds) lo = mid;
+			else hi = mid;
+		}
+		float span = timeTable[hi] - timeTable[lo];
+		float f = span <= 0 ? 0 : (seconds - timeTable[lo]) / span;
+		return (lo + f) / TABLE;
+	}
+
+	private float paceAt(float u, float durationMul) {
+		int segs = pace.length;
+		float sum = 0;
+		for (int j = 0; j < segs; j++) {
+			float lower = j == 0 ? 1 : edge(j, u);
+			float upper = j == segs - 1 ? 0 : edge(j + 1, u);
+			float w = lower - upper;
+			if (w <= 0) continue;
+			float p = pace[j];
+			if (j != 0 && j != segs - 1) p *= durationMul;
+			sum += p * w;
+		}
+		return sum;
+	}
+
+	private float edge(int k, float u) {
+		float half = Math.min(0.05f, 0.5f * Math.min(times[k] - times[k - 1], times[k + 1] - times[k]));
+		float t = (u - (times[k] - half)) / (2 * half);
+		t = Math.max(0, Math.min(1, t));
+		return t * t * (3 - 2 * t);
+	}
+
+	private void buildTable(float durationMul) {
+		if (durationMul == cachedDuration) return;
+		cachedDuration = durationMul;
+		timeTable[0] = 0;
+		float prev = paceAt(0, durationMul);
+		for (int i = 1; i <= TABLE; i++) {
+			float u = (float) i / TABLE;
+			float cur = paceAt(u, durationMul);
+			timeTable[i] = timeTable[i - 1] + (prev + cur) * 0.5f / TABLE * baseSeconds;
+			prev = cur;
+		}
 	}
 
 	public Pose sample(float u) {
@@ -79,12 +126,10 @@ public final class InspectAnimation {
 		float h01 = -2 * s3 + 3 * s2;
 		float h11 = s3 - s2;
 		float[] out = new float[6];
-
 		for (int c = 0; c < 6; c++) {
 			out[c] = h00 * poses[i].get(c) + h10 * h * tangents[i][c]
 					+ h01 * poses[i + 1].get(c) + h11 * h * tangents[i + 1][c];
 		}
-
 		return Pose.fromArray(out);
 	}
 
@@ -92,7 +137,16 @@ public final class InspectAnimation {
 		return new Builder(id, seconds);
 	}
 
-	private record Key(float t, Pose pose) {}
+	private static final class Key {
+		final float t;
+		final Pose pose;
+		Float pace;
+
+		Key(float t, Pose pose) {
+			this.t = t;
+			this.pose = pose;
+		}
+	}
 
 	public static final class Builder {
 		private final String id;
@@ -121,6 +175,11 @@ public final class InspectAnimation {
 
 		public Builder key(float t, float x, float y, float z, float rx, float ry, float rz) {
 			keys.add(new Key(t, new Pose(x, y, z, rx, ry, rz)));
+			return this;
+		}
+
+		public Builder pace(float p) {
+			keys.get(keys.size() - 1).pace = p;
 			return this;
 		}
 
