@@ -114,14 +114,14 @@ public class InspectConfigScreen extends Screen {
 		behaviour.add(new Toggle("Idle Sway", "Adds a faint hand drift on top of the animation so it never looks frozen.",
 				() -> cfg.idleSway, v -> cfg.idleSway = v));
 		behaviour.add(new Section("Interrupts"));
-		behaviour.add(new Toggle("Swing Interrupts", "Attacking or punching fades the inspect out under the swing.",
+		behaviour.add(new Toggle("Swing Cancel", "Attacking or punching fades the inspect out under the swing.",
 				() -> cfg.swingInterrupts, v -> cfg.swingInterrupts = v));
-		behaviour.add(new Toggle("Inspect While Digging", "Allow inspecting while mining a block. Off: mining cancels it.",
+		behaviour.add(new Toggle("While Digging", "Allow inspecting while mining a block. Off: mining cancels it.",
 				() -> cfg.allowWhileDigging, v -> cfg.allowWhileDigging = v));
-		behaviour.add(new Slider("Interrupt Fade Out", "How quickly an interrupted inspect fades out.",
-				0.05f, 0.6f, 0.01f, () -> cfg.interruptFade, v -> cfg.interruptFade = v, v -> String.format("%.2fs", v)));
 		behaviour.add(new Toggle("Lower Off-Hand", "Tucks the off-hand item down while inspecting.",
 				() -> cfg.lowerOffhand, v -> cfg.lowerOffhand = v));
+		behaviour.add(new Slider("Fade Out", "How quickly an interrupted inspect fades out.",
+				0.05f, 0.6f, 0.01f, () -> cfg.interruptFade, v -> cfg.interruptFade = v, v -> String.format("%.2fs", v)));
 		tabs.add(behaviour);
 
 		List<Row> items = new ArrayList<>();
@@ -433,7 +433,7 @@ public class InspectConfigScreen extends Screen {
 	}
 
 	private void drawButtons(GuiGraphicsExtractor g, int mx, int my, float a) {
-		int by = py + ph - 19;
+		int by = py + ph - 20;
 		int gap = 4;
 		int bw = (cw - gap * 2) / 3;
 		for (int i = 0; i < 3; i++) {
@@ -441,7 +441,7 @@ public class InspectConfigScreen extends Screen {
 			b.x = cx + i * (bw + gap);
 			b.y = by;
 			b.w = bw;
-			b.h = 14;
+			b.h = 16;
 		}
 		buttons[0].enabled = minecraft.player != null && cfg.enabled;
 		buttons[0].label = "Preview";
@@ -776,7 +776,7 @@ public class InspectConfigScreen extends Screen {
 			g.fill(x + 1, y + 1, x + w - 1, y + 2, col(lerpColor(0xFF444444, 0xFF525252, hover), a));
 			g.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, col(lerpColor(0xFF1A1A1A, accent(), hover), a));
 			int tc = !enabled ? C_TEXT_FAINT : lerpColor(C_TEXT_DIM, C_TEXT, hover);
-			g.text(font, label, x + (w - font.width(label)) / 2, y + 3, col(tc, a), enabled);
+			g.text(font, label, x + (w - font.width(label)) / 2, y + 4, col(tc, a), enabled);
 		}
 	}
 

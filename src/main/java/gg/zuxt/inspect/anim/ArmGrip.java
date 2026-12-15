@@ -19,6 +19,7 @@ public enum ArmGrip {
 	BOW(0.631f, -0.247f, -0.895f, -0.1163f, 0.0164f, -0.0450f, 0.9921f, 0, -0.14f, 0.20f, -20, 15, 30),
 	CROSSBOW(0.554f, -0.320f, -0.388f, 0.1959f, -0.0853f, 0.0345f, 0.9763f, 0.014f, -0.248f, -0.218f, -1, 45, -60),
 	SPEAR(0.756f, -0.513f, -0.691f, -0.1883f, -0.0185f, -0.1051f, 0.9763f, 0, 0, 0, -10, 8, 35),
+	TRIDENT(0.373f, -0.166f, -0.327f, 0.0977f, 0.4986f, 0.4042f, 0.7606f, 0, 0, 0, 0, 0, 0),
 	FLAT(0.631f, -0.474f, -0.578f, 0f, 0f, 0f, 1f, 0, 0, 0, 0, 0, 0),
 	CONSUMABLE(0.631f, -0.493f, -0.569f, 0f, 0f, 0f, 1f, 0, -0.02f, -0.02f, -45, 10, 10),
 	BLOCK(0.560f, -0.645f, -0.720f, 0f, 0f, 0f, 1f, 0, 0, 0, 0, 0, 0),
@@ -54,7 +55,7 @@ public enum ArmGrip {
 
 	public static ArmGrip of(ItemStack stack) {
 		if (stack.isEmpty()) return NONE;
-		if (stack.getItem() instanceof TridentItem) return NONE;
+		if (stack.getItem() instanceof TridentItem) return TRIDENT;
 		if (stack.has(DataComponents.BLOCKS_ATTACKS)) return NONE;
 		if (stack.has(DataComponents.MAP_ID)) return NONE;
 		if (stack.is(ItemTags.SPEARS)) return SPEAR;

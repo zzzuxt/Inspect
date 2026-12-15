@@ -10,6 +10,12 @@ public final class Animations {
 			.hold(0.18f, 0.45f, -0.20f, 0.13f, 0.12f, -44, -22, 6)
 			.hold(0.20f, 0.45f, -0.19f, 0.08f, 0.10f, 28, 12, -8)
 			.hold(0.18f, 0.40f, -0.23f, 0.11f, 0.13f, -14, 30, 22)
+			.hold(0.20f, 0.45f, -0.18f, 0.07f, 0.08f, -20, -40, -6)
+			.hold(0.16f, 0.40f, -0.22f, 0.12f, 0.11f, 10, 20, 30)
+			.hold(0.18f, 0.45f, -0.20f, 0.09f, 0.12f, -30, 48, 8)
+			.via(0.10f, -0.18f, 0.04f, 0.07f, -6, 10, 6)
+			.hold(0.12f, 0.40f, -0.18f, 0.08f, 0.08f, -10, -12, 14)
+			.hold(0.20f, 0.45f, -0.21f, 0.11f, 0.12f, -4, 36, 20)
 			.end(0.30f);
 
 	public static final InspectAnimation GLOBAL_RARE = InspectAnimation.builder("global_rare")
@@ -23,9 +29,16 @@ public final class Animations {
 			.hold(0.18f, 0.08f, -0.17f, 0.02f, 0.06f, 2, 0, 0)
 			.hold(0.18f, 0.50f, -0.25f, 0.12f, 0.15f, -16, 40, 14)
 			.hold(0.18f, 0.40f, -0.22f, 0.10f, 0.11f, 8, -30, 6)
+			.hold(0.18f, 0.45f, -0.20f, 0.10f, 0.10f, -34, -20, 10)
+			.hold(0.18f, 0.45f, -0.21f, 0.09f, 0.11f, 22, 30, -6)
+			.hold(0.14f, 0.35f, -0.19f, 0.08f, 0.09f, -8, -50, 10)
+			.via(0.10f, -0.18f, 0.04f, 0.07f, -6, -10, 6)
+			.hold(0.12f, 0.35f, -0.19f, 0.08f, 0.09f, -12, 10, 12)
+			.hold(0.18f, 0.45f, -0.23f, 0.11f, 0.13f, -14, 20, 24)
 			.end(0.30f);
 
 	public static final InspectAnimation MELEE = InspectAnimation.builder("melee")
+			.windup(14, -6, -10, 0.24f, 0.7f)
 			.hold(0.22f, 0.40f, -0.16f, 0.07f, 0.05f, -8, 18, 34)
 			.hold(0.20f, 0.55f, -0.24f, 0.11f, 0.12f, -16, 38, 52)
 			.hold(0.14f, 0.30f, -0.25f, 0.12f, 0.13f, -30, 50, 58)
@@ -33,9 +46,14 @@ public final class Animations {
 			.hold(0.24f, 0.55f, -0.22f, 0.10f, 0.11f, -16, 140, 42)
 			.hold(0.22f, 0.45f, -0.20f, 0.08f, 0.09f, -6, 40, 64)
 			.hold(0.16f, 0.40f, -0.18f, 0.05f, 0.07f, 14, 10, 22)
+			.hold(0.18f, 0.45f, -0.22f, 0.09f, 0.11f, -24, 50, 60)
+			.hold(0.20f, 0.50f, -0.22f, 0.10f, 0.10f, -10, -30, 40)
+			.hold(0.16f, 0.40f, -0.20f, 0.08f, 0.09f, -46, 20, 30)
+			.hold(0.18f, 0.45f, -0.22f, 0.10f, 0.11f, -12, 44, 50)
 			.end(0.30f);
 
 	public static final InspectAnimation MELEE_RARE = InspectAnimation.builder("melee_rare")
+			.windup(12, -4, -12, 0.22f, 0.7f)
 			.hold(0.22f, 0.40f, -0.18f, 0.08f, 0.08f, -10, 28, 40)
 			.hold(0.14f, 0.10f, -0.16f, 0.06f, 0.06f, -6, 10, 62)
 			.hold(0.22f, 0.10f, -0.15f, 0.07f, 0.06f, -8, 6, 184)
@@ -46,9 +64,17 @@ public final class Animations {
 			.hold(0.08f, 0.08f, -0.25f, 0.125f, 0.15f, -40, 60, 50)
 			.hold(0.08f, 0.08f, -0.25f, 0.12f, 0.15f, -40, 60, 45)
 			.hold(0.08f, 0.30f, -0.25f, 0.125f, 0.15f, -40, 60, 49)
+			.hold(0.18f, 0.45f, -0.22f, 0.10f, 0.11f, -20, -36, 40)
+			.hold(0.14f, 0.10f, -0.18f, 0.06f, 0.07f, -6, 10, 60)
+			.hold(0.22f, 0.10f, -0.17f, 0.07f, 0.07f, -8, 6, 182)
+			.hold(0.16f, 0.45f, -0.21f, 0.07f, 0.09f, -18, -30, 168)
+			.hold(0.12f, 0.10f, -0.18f, 0.04f, 0.06f, -6, 10, 150)
+			.hold(0.22f, 0.10f, -0.16f, 0.07f, 0.06f, -6, 6, -4)
+			.hold(0.18f, 0.40f, -0.22f, 0.10f, 0.11f, -12, 34, 44)
 			.end(0.32f);
 
 	public static final InspectAnimation SPEAR = InspectAnimation.builder("spear")
+			.windup(8, 4, -8, 0.30f, 0.8f)
 			.pivot(0.0f, -0.06f, 0.06f).sway(1.3f)
 			.hold(0.28f, 0.45f, -0.12f, 0.05f, -0.03f, -6, -10, 30)
 			.hold(0.30f, 0.60f, -0.22f, 0.07f, -0.05f, -12, -22, 66)
@@ -56,9 +82,15 @@ public final class Animations {
 			.hold(0.30f, 0.55f, -0.12f, 0.13f, -0.06f, -36, 12, 16)
 			.hold(0.20f, 0.15f, -0.08f, 0.05f, 0.05f, 0, 0, 4)
 			.hold(0.10f, 0.35f, -0.06f, 0.03f, -0.22f, 4, 0, 0)
+			.hold(0.26f, 0.35f, -0.18f, 0.08f, -0.05f, -14, -30, 56)
+			.hold(0.22f, 0.32f, -0.20f, 0.09f, -0.05f, -16, -70, 58)
+			.hold(0.26f, 0.50f, -0.10f, 0.14f, -0.06f, -40, 18, 10)
+			.hold(0.18f, 0.12f, -0.08f, 0.05f, 0.05f, 0, 0, 4)
+			.hold(0.10f, 0.35f, -0.06f, 0.03f, -0.22f, 4, 0, 0)
 			.end(0.36f);
 
 	public static final InspectAnimation SPEAR_RARE = InspectAnimation.builder("spear_rare")
+			.windup(8, 3, -6, 0.30f, 0.8f)
 			.pivot(0.0f, -0.04f, 0.04f).sway(1.2f)
 			.hold(0.30f, 0.40f, -0.08f, 0.12f, 0.03f, -6, 0, 6)
 			.hold(0.28f, 0.50f, -0.04f, 0.30f, 0.12f, 22, -8, -4)
@@ -67,6 +99,11 @@ public final class Animations {
 			.hold(0.14f, 0.08f, -0.04f, 0.30f, 0.16f, 25, -8, -4)
 			.hold(0.10f, 0.30f, -0.04f, 0.29f, -0.08f, 12, -6, -4)
 			.hold(0.30f, 0.55f, -0.20f, 0.08f, -0.05f, -12, -24, 64)
+			.hold(0.26f, 0.45f, -0.10f, 0.12f, -0.04f, -30, 10, 18)
+			.hold(0.24f, 0.45f, -0.22f, 0.07f, -0.05f, -12, -60, 64)
+			.hold(0.20f, 0.15f, -0.08f, 0.05f, 0.05f, 0, 0, 4)
+			.hold(0.10f, 0.35f, -0.06f, 0.03f, -0.22f, 4, 0, 0)
+			.hold(0.24f, 0.40f, -0.16f, 0.08f, -0.05f, -10, -20, 40)
 			.end(0.38f);
 
 	public static final InspectAnimation RANGED = InspectAnimation.builder("ranged")
@@ -79,6 +116,11 @@ public final class Animations {
 			.hold(0.10f, 0.15f, -0.18f, 0.10f, 0.11f, -18, -20, 4)
 			.hold(0.20f, 0.50f, -0.20f, 0.10f, 0.10f, -16, 42, 4)
 			.hold(0.20f, 0.45f, -0.16f, 0.06f, 0.06f, -32, 12, -22)
+			.hold(0.20f, 0.45f, -0.18f, 0.10f, 0.10f, -40, -10, -10)
+			.hold(0.18f, 0.45f, -0.20f, 0.07f, 0.08f, 20, -40, 10)
+			.hold(0.20f, 0.50f, -0.24f, 0.09f, 0.06f, -8, -72, 14)
+			.hold(0.12f, 0.25f, -0.17f, 0.10f, 0.16f, -18, -18, 4)
+			.hold(0.10f, 0.20f, -0.18f, 0.10f, 0.11f, -18, -20, 4)
 			.end(0.30f);
 
 	public static final InspectAnimation RANGED_RARE = InspectAnimation.builder("ranged_rare")
@@ -88,9 +130,15 @@ public final class Animations {
 			.hold(0.06f, 0.30f, -0.30f, 0.13f, -0.06f, -6, 0, -10)
 			.hold(0.20f, 0.30f, -0.30f, 0.11f, -0.03f, 0, 0, -10)
 			.hold(0.22f, 0.50f, -0.22f, 0.08f, 0.06f, -10, -62, 8)
+			.hold(0.20f, 0.40f, -0.16f, 0.06f, 0.06f, -32, 12, -22)
+			.hold(0.24f, 0.40f, -0.30f, 0.10f, -0.04f, 0, 0, -8)
+			.hold(0.36f, 0.40f, -0.30f, 0.11f, 0.02f, 0, 0, -10)
+			.hold(0.06f, 0.30f, -0.30f, 0.13f, -0.06f, -6, 0, -10)
+			.hold(0.20f, 0.30f, -0.30f, 0.11f, -0.03f, 0, 0, -10)
 			.end(0.32f);
 
 	public static final InspectAnimation TOOL = InspectAnimation.builder("tool")
+			.windup(10, -4, -8, 0.22f, 0.75f)
 			.hold(0.22f, 0.40f, -0.15f, 0.06f, 0.05f, -8, 18, 16)
 			.hold(0.20f, 0.50f, -0.20f, 0.09f, 0.08f, -16, 50, 24)
 			.hold(0.10f, 0.10f, -0.20f, 0.04f, 0.08f, -2, 50, 22)
@@ -99,9 +147,16 @@ public final class Animations {
 			.hold(0.10f, 0.35f, -0.20f, 0.09f, 0.08f, -14, 52, 24)
 			.hold(0.20f, 0.50f, -0.19f, 0.08f, 0.07f, -10, -30, 16)
 			.hold(0.20f, 0.45f, -0.16f, 0.10f, 0.06f, -62, -10, 10)
+			.hold(0.18f, 0.45f, -0.20f, 0.09f, 0.08f, -16, 60, 30)
+			.hold(0.16f, 0.40f, -0.18f, 0.07f, 0.07f, 20, 30, 10)
+			.hold(0.18f, 0.45f, -0.21f, 0.10f, 0.10f, -30, -40, 20)
+			.via(0.10f, -0.18f, 0.03f, 0.07f, -4, 0, 10)
+			.hold(0.12f, 0.40f, -0.19f, 0.08f, 0.08f, -12, 20, 18)
+			.hold(0.18f, 0.40f, -0.20f, 0.09f, 0.09f, -20, 50, 24)
 			.end(0.30f);
 
 	public static final InspectAnimation TOOL_RARE = InspectAnimation.builder("tool_rare")
+			.windup(10, -4, -8, 0.22f, 0.75f)
 			.hold(0.22f, 0.35f, -0.15f, 0.06f, 0.05f, -6, 20, 14)
 			.hold(0.24f, 0.40f, -0.26f, 0.12f, 0.17f, -20, 50, 24)
 			.hold(0.10f, 0.25f, -0.26f, 0.13f, 0.20f, -22, 50, 24)
@@ -115,6 +170,12 @@ public final class Animations {
 			.via(0.14f, -0.24f, 0.12f, 0.12f, -14, 40, 20)
 			.hold(0.14f, 0.10f, -0.22f, 0.10f, 0.12f, -14, 40, 20)
 			.hold(0.22f, 0.55f, -0.22f, 0.12f, 0.12f, -30, 72, 26)
+			.hold(0.18f, 0.40f, -0.20f, 0.10f, 0.10f, -50, 30, 20)
+			.hold(0.10f, 0.10f, -0.20f, 0.05f, 0.10f, -36, 30, 20)
+			.hold(0.10f, 0.15f, -0.20f, 0.10f, 0.10f, -50, 30, 20)
+			.hold(0.18f, 0.45f, -0.21f, 0.09f, 0.10f, -10, -40, 16)
+			.hold(0.16f, 0.40f, -0.19f, 0.07f, 0.08f, 18, 20, 10)
+			.hold(0.20f, 0.45f, -0.22f, 0.12f, 0.12f, -26, 64, 26)
 			.end(0.32f);
 
 	public static final InspectAnimation CONSUMABLE = InspectAnimation.builder("consumable")
@@ -127,6 +188,14 @@ public final class Animations {
 			.hold(0.10f, 0.30f, -0.22f, 0.14f, 0.10f, -4, -28, 2)
 			.hold(0.22f, 0.55f, -0.18f, 0.22f, 0.06f, -28, 12, 2)
 			.hold(0.20f, 0.50f, -0.20f, 0.12f, 0.10f, -6, 62, 2)
+			.hold(0.18f, 0.45f, -0.20f, 0.10f, 0.10f, 24, -20, 4)
+			.via(0.08f, -0.20f, 0.12f, 0.10f, 10, -10, 14)
+			.via(0.08f, -0.20f, 0.10f, 0.10f, 10, -10, -12)
+			.via(0.08f, -0.20f, 0.12f, 0.10f, 10, -10, 12)
+			.hold(0.10f, 0.35f, -0.20f, 0.11f, 0.10f, 10, -10, 0)
+			.hold(0.20f, 0.45f, -0.21f, 0.15f, 0.10f, -30, -50, 4)
+			.hold(0.18f, 0.45f, -0.19f, 0.12f, 0.10f, -6, 30, 2)
+			.hold(0.18f, 0.40f, -0.20f, 0.13f, 0.10f, -12, -30, 6)
 			.end(0.30f);
 
 	public static final InspectAnimation CONSUMABLE_RARE = InspectAnimation.builder("consumable_rare")
@@ -139,6 +208,12 @@ public final class Animations {
 			.hold(0.22f, 0.30f, -0.22f, 0.12f, 0.14f, -4, 10, 4)
 			.hold(0.24f, 0.20f, -0.14f, 0.25f, -0.03f, 26, 0, -5)
 			.hold(0.08f, 0.30f, -0.14f, 0.27f, -0.01f, 22, 0, -7)
+			.hold(0.22f, 0.40f, -0.20f, 0.14f, 0.12f, -6, 40, 4)
+			.hold(0.10f, 0.10f, -0.20f, 0.16f, 0.12f, -6, 40, 14)
+			.hold(0.10f, 0.10f, -0.20f, 0.13f, 0.12f, -6, 40, -8)
+			.hold(0.10f, 0.30f, -0.20f, 0.15f, 0.12f, -6, 40, 4)
+			.hold(0.24f, 0.45f, -0.24f, 0.20f, 0.16f, 46, 10, -8)
+			.hold(0.20f, 0.35f, -0.20f, 0.12f, 0.12f, -4, -20, 4)
 			.end(0.32f);
 
 	public static final InspectAnimation BLOCK = InspectAnimation.builder("block")
@@ -148,6 +223,11 @@ public final class Animations {
 			.hold(0.20f, 0.50f, -0.20f, 0.12f, 0.07f, -86, -58, 4)
 			.hold(0.24f, 0.50f, -0.20f, 0.10f, 0.07f, 82, -18, 4)
 			.hold(0.20f, 0.40f, -0.22f, 0.11f, 0.09f, -20, 30, 8)
+			.hold(0.22f, 0.45f, -0.20f, 0.10f, 0.07f, -8, 160, 4)
+			.hold(0.20f, 0.45f, -0.20f, 0.12f, 0.07f, -40, 100, 40)
+			.hold(0.20f, 0.45f, -0.20f, 0.10f, 0.07f, -8, -40, -30)
+			.via(0.10f, -0.18f, 0.03f, 0.06f, -4, 0, 0)
+			.hold(0.12f, 0.40f, -0.19f, 0.08f, 0.07f, -14, 20, 6)
 			.end(0.30f);
 
 	public static final InspectAnimation BLOCK_RARE = InspectAnimation.builder("block_rare")
@@ -160,6 +240,12 @@ public final class Animations {
 			.via(0.20f, -0.16f, 0.26f, 0.04f, -45, 90, 0)
 			.hold(0.18f, 0.08f, -0.16f, 0.02f, 0.05f, 1, -1, 0)
 			.hold(0.18f, 0.45f, -0.22f, 0.12f, 0.12f, -20, 30, 6)
+			.hold(0.20f, 0.45f, -0.20f, 0.10f, 0.08f, -86, -30, 4)
+			.hold(0.22f, 0.45f, -0.20f, 0.10f, 0.08f, 82, 20, 4)
+			.hold(0.20f, 0.45f, -0.20f, 0.10f, 0.08f, -8, -92, 4)
+			.hold(0.20f, 0.45f, -0.20f, 0.10f, 0.08f, -8, 92, 4)
+			.via(0.10f, -0.18f, 0.03f, 0.06f, -4, 0, 0)
+			.hold(0.20f, 0.40f, -0.22f, 0.12f, 0.12f, -20, 30, 6)
 			.end(0.30f);
 
 	public static final InspectAnimation SHIELD = InspectAnimation.builder("shield")
@@ -172,6 +258,12 @@ public final class Animations {
 			.hold(0.20f, 0.50f, -0.24f, 0.09f, 0.05f, -6, -92, 4)
 			.hold(0.20f, 0.45f, -0.18f, 0.06f, 0.04f, -30, -30, 10)
 			.hold(0.12f, 0.25f, -0.10f, 0.04f, -0.12f, 0, 0, 0)
+			.hold(0.18f, 0.45f, -0.24f, 0.08f, 0.05f, -6, -60, 4)
+			.hold(0.08f, 0.06f, -0.24f, 0.08f, 0.09f, -6, -60, 4)
+			.hold(0.08f, 0.35f, -0.24f, 0.08f, 0.05f, -6, -60, 4)
+			.hold(0.20f, 0.45f, -0.20f, 0.07f, 0.04f, 30, -40, -8)
+			.hold(0.22f, 0.45f, -0.22f, 0.08f, 0.05f, -6, -150, 4)
+			.hold(0.12f, 0.25f, -0.10f, 0.04f, -0.12f, 0, 0, 0)
 			.end(0.30f);
 
 	public static final InspectAnimation SHIELD_RARE = InspectAnimation.builder("shield_rare")
@@ -183,6 +275,12 @@ public final class Animations {
 			.hold(0.18f, 0.30f, -0.30f, 0.10f, 0.04f, 0, -10, 0)
 			.hold(0.12f, 0.25f, -0.24f, 0.06f, -0.14f, -2, -6, 0)
 			.hold(0.24f, 0.55f, -0.22f, 0.08f, 0.04f, -6, -62, 4)
+			.hold(0.20f, 0.45f, -0.28f, 0.10f, 0.04f, 0, -14, 0)
+			.hold(0.05f, 0.08f, -0.28f, 0.08f, 0.12f, 6, -14, -3)
+			.hold(0.18f, 0.35f, -0.28f, 0.10f, 0.04f, 0, -14, 0)
+			.hold(0.22f, 0.45f, -0.20f, 0.07f, 0.04f, -30, -30, 10)
+			.hold(0.20f, 0.45f, -0.22f, 0.08f, 0.04f, -6, -100, 4)
+			.hold(0.20f, 0.40f, -0.20f, 0.07f, 0.04f, 24, -40, -6)
 			.end(0.30f);
 
 	public static final InspectAnimation HAND = InspectAnimation.builder("hand")
@@ -195,6 +293,13 @@ public final class Animations {
 			.via(0.08f, -0.16f, 0.13f, 0.08f, -8, -36, 56)
 			.hold(0.10f, 0.30f, -0.16f, 0.12f, 0.08f, -8, -40, 64)
 			.hold(0.20f, 0.45f, -0.12f, 0.10f, 0.06f, -20, 10, 20)
+			.hold(0.20f, 0.45f, -0.14f, 0.12f, 0.08f, -24, 30, 40)
+			.hold(0.20f, 0.45f, -0.16f, 0.11f, 0.08f, 10, -30, 70)
+			.via(0.08f, -0.16f, 0.12f, 0.08f, 6, -30, 60)
+			.via(0.08f, -0.16f, 0.11f, 0.08f, 10, -34, 74)
+			.hold(0.10f, 0.30f, -0.16f, 0.12f, 0.08f, 8, -30, 66)
+			.hold(0.20f, 0.40f, -0.12f, 0.10f, 0.06f, -16, 20, 24)
+			.hold(0.18f, 0.40f, -0.14f, 0.11f, 0.07f, -10, -10, 46)
 			.end(0.30f);
 
 	public static final InspectAnimation HAND_RARE = InspectAnimation.builder("hand_rare")
@@ -211,5 +316,12 @@ public final class Animations {
 			.via(0.12f, -0.12f, 0.14f, 0.04f, -14, 10, 12)
 			.via(0.12f, -0.12f, 0.14f, 0.04f, -14, 10, 40)
 			.hold(0.12f, 0.20f, -0.12f, 0.14f, 0.04f, -14, 10, 16)
+			.hold(0.18f, 0.30f, -0.06f, 0.04f, 0.04f, 4, 0, 6)
+			.hold(0.07f, 0.06f, -0.12f, 0.06f, -0.20f, 0, 0, 0)
+			.hold(0.12f, 0.12f, -0.06f, 0.04f, 0.03f, 4, 0, 6)
+			.hold(0.10f, 0.08f, -0.04f, 0.14f, -0.18f, -30, 10, 20)
+			.hold(0.18f, 0.35f, -0.06f, 0.04f, 0.04f, 4, 0, 6)
+			.hold(0.20f, 0.30f, -0.10f, 0.12f, 0.04f, -14, 10, 20)
+			.hold(0.18f, 0.40f, -0.14f, 0.12f, 0.06f, -18, -20, 40)
 			.end(0.30f);
 }

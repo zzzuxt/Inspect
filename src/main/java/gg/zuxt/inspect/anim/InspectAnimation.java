@@ -36,6 +36,7 @@ public final class InspectAnimation {
 	private final List<Beat> beats;
 	public final float pivotX, pivotY, pivotZ;
 	public final float swayScale;
+	private final float windRx, windRy, windRz, windTime, launchScale;
 
 	private float cachedDuration = Float.NaN;
 	private float cachedReach = Float.NaN;
@@ -58,6 +59,11 @@ public final class InspectAnimation {
 		this.pivotY = b.py;
 		this.pivotZ = b.pz;
 		this.swayScale = b.sway;
+		this.windRx = b.windRx;
+		this.windRy = b.windRy;
+		this.windRz = b.windRz;
+		this.windTime = b.windTime;
+		this.launchScale = b.launchScale;
 	}
 
 	public String id() {
@@ -127,7 +133,10 @@ public final class InspectAnimation {
 				wind[c] = Math.max(-lim, Math.min(lim, -first.get(c) * WINDUP_FRACTION));
 			}
 			wind[1] -= WINDUP_DIP;
-			t += WINDUP_TIME;
+			wind[3] += windRx;
+			wind[4] += windRy;
+			wind[5] += windRz;
+			t += windTime;
 			times.add(t);
 			poses.add(Pose.fromArray(wind));
 			vels.add(new float[6]);
@@ -174,7 +183,7 @@ public final class InspectAnimation {
 				continue;
 			}
 			Pose bp = poseOf(i);
-			t += stretch(b.move, b.kind == Kind.VIA);
+			t += stretch(b.move, b.kind == Kind.VIA) * (i == 0 ? launchScale : 1.0f);
 			times.add(t);
 			poses.add(bp);
 			moves.add(true);
@@ -245,6 +254,9 @@ public final class InspectAnimation {
 		private final List<Beat> beats = new ArrayList<>();
 		private float px, py, pz;
 		private float sway = 1.0f;
+		private float windRx, windRy, windRz;
+		private float windTime = WINDUP_TIME;
+		private float launchScale = 1.0f;
 
 		private Builder(String id) {
 			this.id = id;
@@ -254,6 +266,15 @@ public final class InspectAnimation {
 			this.px = x;
 			this.py = y;
 			this.pz = z;
+			return this;
+		}
+
+		public Builder windup(float rx, float ry, float rz, float seconds, float launch) {
+			this.windRx = rx;
+			this.windRy = ry;
+			this.windRz = rz;
+			this.windTime = seconds;
+			this.launchScale = launch;
 			return this;
 		}
 
