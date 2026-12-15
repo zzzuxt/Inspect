@@ -1,0 +1,35 @@
+{
+	"schemaVersion": 1,
+	"id": "inspect",
+	"version": "${version}",
+	"name": "Inspect",
+	"description": "Inspect your held item like in Counter-Strike or VALORANT. Client-side only.",
+	"authors": [
+		"zuxt"
+	],
+	"contact": {},
+	"license": "CC0-1.0",
+	"icon": "assets/inspect/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"gg.zuxt.inspect.Inspect"
+		],
+		"modmenu": [
+			"gg.zuxt.inspect.config.compat.ModMenuIntegration"
+		]
+	},
+	"mixins": [
+		"inspect.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.2",
+		"java": ">=25",
+		"fabric-key-mapping-api-v1": "*",
+		"fabric-lifecycle-events-v1": "*"
+	},
+	"suggests": {
+		"modmenu": "*"
+	}
+}
