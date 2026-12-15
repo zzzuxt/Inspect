@@ -9,6 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.Arrays;
 import java.util.concurrent.ThreadLocalRandom;
 
 public final class InspectController {
@@ -182,8 +183,7 @@ public final class InspectController {
 	private static void start(ItemStack stack, InspectConfig cfg) {
 		ItemCategory cat = ItemCategory.classify(stack);
 		if (!cfg.usesUnique(cat)) cat = ItemCategory.GLOBAL;
-		boolean rare = cfg.rareEnabled && cfg.rareChance > 0
-				&& ThreadLocalRandom.current().nextFloat() < cfg.rareChance;
+		boolean rare = cfg.rareEnabled && cfg.rareChance > 0 && ThreadLocalRandom.current().nextFloat() < cfg.rareChance;
 		Layer next = new Layer(rare ? cat.rare : cat.normal);
 		if (rare && cfg.rareSparkle) InspectSparkles.burst();
 
@@ -193,6 +193,7 @@ public final class InspectController {
 
 	private static void interrupt(float fade) {
 		if (!isVisible()) return;
+
 		InspectSparkles.clear();
 		beginBlendFromCurrent(fade, Ease.OUT);
 		active = null;
@@ -222,12 +223,13 @@ public final class InspectController {
 		outgoing = null;
 		outgoingStatic = null;
 		blending = false;
+
 		current = Pose.IDENTITY;
 		pivot[0] = pivot[1] = pivot[2] = 0;
 		weight = 0;
 		armShown = 0;
-		java.util.Arrays.fill(lag, 0);
-		java.util.Arrays.fill(lagVel, 0);
+		Arrays.fill(lag, 0);
+		Arrays.fill(lagVel, 0);
 		wiggle = Pose.IDENTITY;
 		lastSlot = -1;
 		lastStack = ItemStack.EMPTY;
@@ -314,8 +316,10 @@ public final class InspectController {
 			float diff = target[c] - lag[c];
 			if (Math.abs(diff) > 90.0f) lag[c] += Math.round(diff / 360.0f) * 360.0f;
 		}
+
 		int steps = Math.max(1, (int) Math.ceil(dt / (1.0f / 240.0f)));
 		float h = dt / steps;
+
 		for (int i = 0; i < steps; i++) {
 			for (int c = 0; c < 6; c++) {
 				float accel = WIGGLE_STIFFNESS * (target[c] - lag[c]) - WIGGLE_DAMPING * lagVel[c];
@@ -323,6 +327,7 @@ public final class InspectController {
 				lag[c] += lagVel[c] * h;
 			}
 		}
+
 		float wx = (lag[0] - target[0]) * WIGGLE_ROTATION - (target[4] - lag[4]) * WIGGLE_FROM_MOVE;
 		float wy = (lag[1] - target[1]) * WIGGLE_ROTATION;
 		float wz = (lag[2] - target[2]) * WIGGLE_ROTATION + (target[3] - lag[3]) * WIGGLE_FROM_MOVE;
