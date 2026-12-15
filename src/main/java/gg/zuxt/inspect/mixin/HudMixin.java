@@ -1,6 +1,6 @@
 package gg.zuxt.inspect.mixin;
 
-import gg.zuxt.inspect.InspectSparkles;
+import gg.zuxt.inspect.render.InspectSparkles;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;

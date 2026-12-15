@@ -1,9 +1,8 @@
-package gg.zuxt.inspect.gui;
+package gg.zuxt.inspect.config;
 
 import gg.zuxt.inspect.Inspect;
 import gg.zuxt.inspect.InspectController;
 import gg.zuxt.inspect.anim.ItemCategory;
-import gg.zuxt.inspect.config.InspectConfig;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;

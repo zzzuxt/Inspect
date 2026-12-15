@@ -4,6 +4,7 @@ import gg.zuxt.inspect.anim.InspectAnimation;
 import gg.zuxt.inspect.anim.ItemCategory;
 import gg.zuxt.inspect.anim.Pose;
 import gg.zuxt.inspect.config.InspectConfig;
+import gg.zuxt.inspect.render.InspectSparkles;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.item.ItemStack;

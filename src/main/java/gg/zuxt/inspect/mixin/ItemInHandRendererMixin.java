@@ -3,7 +3,7 @@ package gg.zuxt.inspect.mixin;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import gg.zuxt.inspect.InspectController;
-import gg.zuxt.inspect.InspectSparkles;
+import gg.zuxt.inspect.render.InspectSparkles;
 import gg.zuxt.inspect.anim.ArmGrip;
 import gg.zuxt.inspect.anim.Pose;
 import gg.zuxt.inspect.config.InspectConfig;

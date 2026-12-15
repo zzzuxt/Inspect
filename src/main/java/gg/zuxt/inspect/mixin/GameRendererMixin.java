@@ -1,6 +1,6 @@
 package gg.zuxt.inspect.mixin;
 
-import gg.zuxt.inspect.InspectSparkles;
+import gg.zuxt.inspect.render.InspectSparkles;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import org.joml.Matrix4fc;

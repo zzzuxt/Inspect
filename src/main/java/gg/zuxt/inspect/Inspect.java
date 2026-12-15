@@ -2,7 +2,7 @@ package gg.zuxt.inspect;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import gg.zuxt.inspect.config.InspectConfig;
-import gg.zuxt.inspect.gui.InspectConfigScreen;
+import gg.zuxt.inspect.config.InspectConfigScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;

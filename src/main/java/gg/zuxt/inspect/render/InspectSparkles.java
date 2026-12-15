@@ -1,4 +1,4 @@
-package gg.zuxt.inspect;
+package gg.zuxt.inspect.render;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.joml.Matrix4f;
@@ -13,8 +13,8 @@ public final class InspectSparkles {
 	private InspectSparkles() {}
 
 	private static final int COUNT = 9;
-	private static final float SPREAD_X = 26.0f;
-	private static final float SPREAD_Y = 30.0f;
+	private static final float SPREAD_X = 42.0f;
+	private static final float SPREAD_Y = 38.0f;
 	private static final float SPAWN_WINDOW = 0.75f;
 	private static final int[] COLORS = {0xFFFFFFFF, 0xFFFFF6C8, 0xFFFFE27A, 0xFFFFFFFF, 0xFFFFD34D};
 
