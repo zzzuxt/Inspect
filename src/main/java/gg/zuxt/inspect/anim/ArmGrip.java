@@ -12,24 +12,32 @@ import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.level.EmptyBlockGetter;
 
 public enum ArmGrip {
-	BLADE(0.631f, -0.614f, -0.756f, -0.1163f, 0.0164f, -0.0450f, 0.9921f),
-	MACE(0.560f, -0.744f, -0.820f, -0.1163f, 0.0164f, -0.0450f, 0.9921f),
-	TOOL(0.631f, -0.602f, -0.752f, -0.1163f, 0.0164f, -0.0450f, 0.9921f),
-	ROD(0.560f, -0.731f, -0.557f, -0.1772f, -0.0425f, -0.1168f, 0.9763f),
-	BOW(0.631f, -0.247f, -0.895f, -0.1163f, 0.0164f, -0.0450f, 0.9921f),
-	CROSSBOW(0.554f, -0.320f, -0.388f, 0.1959f, -0.0853f, 0.0345f, 0.9763f),
-	SPEAR(0.756f, -0.513f, -0.691f, -0.1883f, -0.0185f, -0.1051f, 0.9763f),
-	FLAT(0.631f, -0.474f, -0.578f, 0f, 0f, 0f, 1f),
-	CONSUMABLE(0.631f, -0.493f, -0.569f, 0f, 0f, 0f, 1f),
-	BLOCK(0.560f, -0.645f, -0.720f, 0f, 0f, 0f, 1f),
-	NONE(0, 0, 0, 0, 0, 0, 1);
+	BLADE(0.631f, -0.614f, -0.756f, -0.1163f, 0.0164f, -0.0450f, 0.9921f, -0.03f, -0.01f, -0.01f, -5, 15, 30),
+	MACE(0.560f, -0.744f, -0.820f, -0.1163f, 0.0164f, -0.0450f, 0.9921f, -0.03f, 0.08f, -0.01f, 5, 15, 30),
+	TOOL(0.631f, -0.602f, -0.752f, -0.1163f, 0.0164f, -0.0450f, 0.9921f, -0.03f, -0.01f, -0.01f, 5, 15, 30),
+	ROD(0.560f, -0.731f, -0.557f, -0.1772f, -0.0425f, -0.1168f, 0.9763f, 0, 0, 0, 5, 15, 30),
+	BOW(0.631f, -0.247f, -0.895f, -0.1163f, 0.0164f, -0.0450f, 0.9921f, 0, -0.14f, 0.20f, -20, 15, 30),
+	CROSSBOW(0.554f, -0.320f, -0.388f, 0.1959f, -0.0853f, 0.0345f, 0.9763f, 0.014f, -0.248f, -0.218f, -1, 45, -60),
+	SPEAR(0.756f, -0.513f, -0.691f, -0.1883f, -0.0185f, -0.1051f, 0.9763f, 0, 0, 0, -10, 8, 35),
+	FLAT(0.631f, -0.474f, -0.578f, 0f, 0f, 0f, 1f, 0, 0, 0, 0, 0, 0),
+	CONSUMABLE(0.631f, -0.493f, -0.569f, 0f, 0f, 0f, 1f, 0, -0.02f, -0.02f, -45, 10, 10),
+	BLOCK(0.560f, -0.645f, -0.720f, 0f, 0f, 0f, 1f, 0, 0, 0, 0, 0, 0),
+	NONE(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0);
 
 	public static final float FIST_X = 0.7206f, FIST_Y = -0.4886f, FIST_Z = -1.0243f;
 
 	public final float gx, gy, gz;
 	public final float qx, qy, qz, qw;
+	public final float ox, oy, oz, orx, ory, orz;
 
-	ArmGrip(float gx, float gy, float gz, float qx, float qy, float qz, float qw) {
+	ArmGrip(float gx, float gy, float gz, float qx, float qy, float qz, float qw,
+			float ox, float oy, float oz, float orx, float ory, float orz) {
+		this.ox = ox;
+		this.oy = oy;
+		this.oz = oz;
+		this.orx = orx;
+		this.ory = ory;
+		this.orz = orz;
 		this.gx = gx;
 		this.gy = gy;
 		this.gz = gz;

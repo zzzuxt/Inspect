@@ -59,6 +59,9 @@ public final class InspectController {
 	private static final float[] pivot = new float[3];
 	private static final float[] pivotFrom = new float[3];
 	private static float weight;
+	private static float armShown;
+	private static final float ARM_RAISE_TIME = 0.30f;
+	private static final float ARM_LOWER_TIME = 0.45f;
 	private static long lastFrameNanos;
 
 	private static boolean lastSwinging;
@@ -69,6 +72,10 @@ public final class InspectController {
 
 	public static Pose pose() {
 		return current;
+	}
+
+	public static float armShown() {
+		return armShown;
 	}
 
 	public static float weight() {
@@ -203,6 +210,7 @@ public final class InspectController {
 		current = Pose.IDENTITY;
 		pivot[0] = pivot[1] = pivot[2] = 0;
 		weight = 0;
+		armShown = 0;
 		lastSlot = -1;
 		lastStack = ItemStack.EMPTY;
 		lastSwinging = false;
@@ -217,6 +225,7 @@ public final class InspectController {
 		if (mc.isPaused()) dt = 0;
 
 		InspectConfig cfg = InspectConfig.get();
+		InspectAnimation.setReach(cfg.reach);
 		float animDt = dt * cfg.speed;
 
 		if (active != null) {
@@ -273,6 +282,9 @@ public final class InspectController {
 		float tau = active != null ? Math.max(0.05f, cfg.easeIn * 0.5f) : Math.max(0.04f, cfg.interruptFade * 0.45f);
 		weight += (wTarget - weight) * (1.0f - (float) Math.exp(-dt / tau));
 		if (Math.abs(weight - wTarget) < 0.001f) weight = wTarget;
+
+		if (active != null) armShown = Math.min(1.0f, armShown + dt / ARM_RAISE_TIME);
+		else armShown = Math.max(0.0f, armShown - dt / ARM_LOWER_TIME);
 	}
 
 	static float smoothstep(float e0, float e1, float x) {

@@ -24,7 +24,6 @@ public final class InspectAnimation {
 	private static final float WINDUP_MAX_ANGLE = 6.5f;
 	private static final float WINDUP_DIP = 0.010f;
 	private static final float WINDUP_TIME = 0.18f;
-	private static final float REACH_FORWARD = 0.08f;
 	private static final float REACH_TOWARD_SCALE = 0.3f;
 	private static final float REACH_X_SCALE = 0.8f;
 	private static final float REACH_Y_SCALE = 0.85f;
@@ -39,6 +38,13 @@ public final class InspectAnimation {
 	public final float swayScale;
 
 	private float cachedDuration = Float.NaN;
+	private float cachedReach = Float.NaN;
+	private float reach;
+	private static volatile float globalReach = 0.08f;
+
+	public static void setReach(float value) {
+		globalReach = value;
+	}
 	private float[] keyTime;
 	private Pose[] keyPose;
 	private float[][] keyVel;
@@ -52,7 +58,6 @@ public final class InspectAnimation {
 		this.pivotY = b.py;
 		this.pivotZ = b.pz;
 		this.swayScale = b.sway;
-		build(1.0f);
 	}
 
 	public String id() {
@@ -71,6 +76,7 @@ public final class InspectAnimation {
 	}
 
 	public Pose sample(float u) {
+		if (keyTime == null) build(1.0f);
 		float sec = Math.max(0, Math.min(1, u)) * total;
 		int n = keyTime.length;
 		if (sec <= 0) return keyPose[0];
@@ -95,8 +101,11 @@ public final class InspectAnimation {
 	}
 
 	private void build(float durationMul) {
-		if (durationMul == cachedDuration) return;
+		float reachNow = globalReach;
+		if (durationMul == cachedDuration && reachNow == cachedReach) return;
 		cachedDuration = durationMul;
+		cachedReach = reachNow;
+		reach = reachNow;
 
 		List<Float> times = new ArrayList<>();
 		List<Pose> poses = new ArrayList<>();
@@ -219,7 +228,7 @@ public final class InspectAnimation {
 		if (b.kind == Kind.END) return b.pose;
 		Pose p = b.pose;
 		float z = p.z() > 0 ? p.z() * REACH_TOWARD_SCALE : p.z();
-		return new Pose(p.x() * REACH_X_SCALE, p.y() * REACH_Y_SCALE, z - REACH_FORWARD, p.rx(), p.ry(), p.rz());
+		return new Pose(p.x() * REACH_X_SCALE, p.y() * REACH_Y_SCALE, z - reach, p.rx(), p.ry(), p.rz());
 	}
 
 	private static float stretch(float move, boolean via) {
