@@ -73,20 +73,20 @@ public final class InspectConfig {
 
 
 	private static Map<String, Boolean> defaultCategories() {
-		Map<String, Boolean> m = new LinkedHashMap<>();
-		for (ItemCategory c : ItemCategory.values()) {
-			if (c != ItemCategory.GLOBAL) m.put(c.id, true);
+		Map<String, Boolean> map = new LinkedHashMap<>();
+		for (ItemCategory category : ItemCategory.values()) {
+			if (category != ItemCategory.GLOBAL) map.put(category.id, true);
 		}
-		return m;
+		return map;
 	}
 
-	public boolean usesUnique(ItemCategory c) {
-		if (c == ItemCategory.GLOBAL) return true;
-		return categories.getOrDefault(c.id, true);
+	public boolean usesUnique(ItemCategory category) {
+		if (category == ItemCategory.GLOBAL) return true;
+		return categories.getOrDefault(category.id, true);
 	}
 
-	public void setUnique(ItemCategory c, boolean v) {
-		categories.put(c.id, v);
+	public void setUnique(ItemCategory category, boolean value) {
+		categories.put(category.id, value);
 	}
 
 	public static InspectConfig get() {
@@ -99,34 +99,34 @@ public final class InspectConfig {
 	}
 
 	public static void load() {
-		Path p = path();
-		InspectConfig cfg = null;
-		if (Files.exists(p)) {
-			try (Reader r = Files.newBufferedReader(p, StandardCharsets.UTF_8)) {
-				cfg = GSON.fromJson(r, InspectConfig.class);
+		Path path = path();
+		InspectConfig config = null;
+		if (Files.exists(path)) {
+			try (Reader r = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
+				config = GSON.fromJson(r, InspectConfig.class);
 			} catch (IOException | JsonParseException e) {
 				Inspect.LOGGER.warn("Could not read {}, using defaults", FILE_NAME, e);
 			}
 		}
 
-		instance = cfg == null ? new InspectConfig() : cfg;
+		instance = config == null ? new InspectConfig() : config;
 		instance.sanitize();
 		save();
 	}
 
 	public static void save() {
 		if (instance == null) return;
-		Path p = path();
+		Path path = path();
 		try {
-			Files.createDirectories(p.getParent());
-			Path tmp = p.resolveSibling(FILE_NAME + ".tmp");
+			Files.createDirectories(path.getParent());
+			Path tmp = path.resolveSibling(FILE_NAME + ".tmp");
 			try (Writer w = Files.newBufferedWriter(tmp, StandardCharsets.UTF_8)) {
 				GSON.toJson(instance, w);
 			}
 			try {
-				Files.move(tmp, p, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+				Files.move(tmp, path, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
 			} catch (IOException atomicFailed) {
-				Files.move(tmp, p, StandardCopyOption.REPLACE_EXISTING);
+				Files.move(tmp, path, StandardCopyOption.REPLACE_EXISTING);
 			}
 		} catch (IOException e) {
 			Inspect.LOGGER.warn("Could not save {}", FILE_NAME, e);
@@ -134,36 +134,36 @@ public final class InspectConfig {
 	}
 
 	public void resetToDefaults() {
-		InspectConfig d = new InspectConfig();
-		enabled = d.enabled;
-		speed = d.speed;
-		duration = d.duration;
-		easeIn = d.easeIn;
-		rareEnabled = d.rareEnabled;
-		rareChance = d.rareChance;
-		rareSparkle = d.rareSparkle;
-		armMode = d.armMode;
-		reach = d.reach;
-		repeat = d.repeat;
-		restartOnPress = d.restartOnPress;
-		allowWhileDigging = d.allowWhileDigging;
-		swingInterrupts = d.swingInterrupts;
-		interruptFade = d.interruptFade;
-		idleSway = d.idleSway;
-		lowerOffhand = d.lowerOffhand;
+		InspectConfig config = new InspectConfig();
+		enabled = config.enabled;
+		speed = config.speed;
+		duration = config.duration;
+		easeIn = config.easeIn;
+		rareEnabled = config.rareEnabled;
+		rareChance = config.rareChance;
+		rareSparkle = config.rareSparkle;
+		armMode = config.armMode;
+		reach = config.reach;
+		repeat = config.repeat;
+		restartOnPress = config.restartOnPress;
+		allowWhileDigging = config.allowWhileDigging;
+		swingInterrupts = config.swingInterrupts;
+		interruptFade = config.interruptFade;
+		idleSway = config.idleSway;
+		lowerOffhand = config.lowerOffhand;
 		categories = defaultCategories();
 	}
 
 	public void resetMenuToDefaults() {
-		InspectConfig d = new InspectConfig();
-		menuAccent = d.menuAccent;
-		menuOpacity = d.menuOpacity;
-		menuDim = d.menuDim;
-		menuAnimSpeed = d.menuAnimSpeed;
-		menuReduceMotion = d.menuReduceMotion;
-		menuSounds = d.menuSounds;
-		menuDescriptions = d.menuDescriptions;
-		menuPosition = d.menuPosition;
+		InspectConfig config = new InspectConfig();
+		menuAccent = config.menuAccent;
+		menuOpacity = config.menuOpacity;
+		menuDim = config.menuDim;
+		menuAnimSpeed = config.menuAnimSpeed;
+		menuReduceMotion = config.menuReduceMotion;
+		menuSounds = config.menuSounds;
+		menuDescriptions = config.menuDescriptions;
+		menuPosition = config.menuPosition;
 	}
 
 	private void sanitize() {
@@ -182,8 +182,8 @@ public final class InspectConfig {
 
 		Map<String, Boolean> fixed = defaultCategories();
 		if (categories != null) {
-			for (Map.Entry<String, Boolean> e : categories.entrySet()) {
-				if (fixed.containsKey(e.getKey()) && e.getValue() != null) fixed.put(e.getKey(), e.getValue());
+			for (Map.Entry<String, Boolean> entry : categories.entrySet()) {
+				if (fixed.containsKey(entry.getKey()) && entry.getValue() != null) fixed.put(entry.getKey(), entry.getValue());
 			}
 		}
 

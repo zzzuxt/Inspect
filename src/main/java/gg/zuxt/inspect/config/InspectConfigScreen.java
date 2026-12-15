@@ -234,13 +234,13 @@ public class InspectConfigScreen extends Screen {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+	public void extractBackground(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
 		int a = Math.round(alpha() * cfg.menuDim * 255);
-		g.fill(0, 0, this.width, this.height, a << 24);
+		graphics.fill(0, 0, this.width, this.height, a << 24);
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+	public void extractRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
 		long now = System.nanoTime();
 		dt = lastNanos == 0 ? 0 : Math.min(0.1f, (now - lastNanos) / 1.0E9f);
 		lastNanos = now;
@@ -264,40 +264,40 @@ public class InspectConfigScreen extends Screen {
 		float a = alpha();
 		if (a <= 0.01f) return;
 
-		drawPanel(g, a);
-		drawHeader(g, mouseX, mouseY, a);
-		drawTabs(g, mouseX, mouseY, a);
-		drawContent(g, mouseX, mouseY, a);
-		drawFooter(g, mouseX, mouseY, a);
+		drawPanel(graphics, a);
+		drawHeader(graphics, mouseX, mouseY, a);
+		drawTabs(graphics, mouseX, mouseY, a);
+		drawContent(graphics, mouseX, mouseY, a);
+		drawFooter(graphics, mouseX, mouseY, a);
 
-		super.extractRenderState(g, mouseX, mouseY, partialTick);
+		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 	}
 
-	private void drawPanel(GuiGraphicsExtractor g, float a) {
+	private void drawPanel(GuiGraphicsExtractor graphics, float a) {
 		int x1 = px, y1 = py, x2 = px + PANEL_W, y2 = py + ph;
 		float o = a * cfg.menuOpacity;
-		g.fill(x1 + 2, y1 + 2, x2 + 2, y2 + 2, col(0x66000000, o));
-		g.fill(x1, y1 + 1, x1 + 1, y2 - 1, col(C_BLACK, a));
-		g.fill(x2 - 1, y1 + 1, x2, y2 - 1, col(C_BLACK, a));
-		g.fill(x1, y1, x2, y1 + 1, col(C_BLACK, a));
-		g.fill(x1, y2 - 1, x2, y2, col(C_BLACK, a));
-		g.fill(x1 + 1, y1 + 1, x2 - 1, y2 - 1, col(C_FILL, o));
-		g.fill(x1 + 1, y1 + 1, x2 - 1, y1 + 2, col(C_BEVEL_HI, o));
-		g.fill(x1 + 1, y1 + 2, x1 + 2, y2 - 1, col(C_BEVEL_HI, o));
-		g.fill(x1 + 2, y2 - 2, x2 - 1, y2 - 1, col(C_BEVEL_LO, o));
-		g.fill(x2 - 2, y1 + 2, x2 - 1, y2 - 2, col(C_BEVEL_LO, o));
+		graphics.fill(x1 + 2, y1 + 2, x2 + 2, y2 + 2, col(0x66000000, o));
+		graphics.fill(x1, y1 + 1, x1 + 1, y2 - 1, col(C_BLACK, a));
+		graphics.fill(x2 - 1, y1 + 1, x2, y2 - 1, col(C_BLACK, a));
+		graphics.fill(x1, y1, x2, y1 + 1, col(C_BLACK, a));
+		graphics.fill(x1, y2 - 1, x2, y2, col(C_BLACK, a));
+		graphics.fill(x1 + 1, y1 + 1, x2 - 1, y2 - 1, col(C_FILL, o));
+		graphics.fill(x1 + 1, y1 + 1, x2 - 1, y1 + 2, col(C_BEVEL_HI, o));
+		graphics.fill(x1 + 1, y1 + 2, x1 + 2, y2 - 1, col(C_BEVEL_HI, o));
+		graphics.fill(x1 + 2, y2 - 2, x2 - 1, y2 - 1, col(C_BEVEL_LO, o));
+		graphics.fill(x2 - 2, y1 + 2, x2 - 1, y2 - 2, col(C_BEVEL_LO, o));
 	}
 
-	private void drawHeader(GuiGraphicsExtractor g, int mx, int my, float a) {
+	private void drawHeader(GuiGraphicsExtractor graphics, int mx, int my, float a) {
 		int x1 = px + 2, y1 = py + 2, x2 = px + PANEL_W - 2, y2 = py + HEADER_H;
-		g.fill(x1, y1, x2, y2, col(C_HEADER, a * cfg.menuOpacity));
-		g.fill(x1, y2, x2, y2 + 1, col(C_BLACK, a));
-		g.fill(px + 7, py + 7, px + 11, py + 11, col(accent(), a));
-		g.text(font, "Inspect", px + 15, py + 6, col(C_TEXT, a), true);
+		graphics.fill(x1, y1, x2, y2, col(C_HEADER, a * cfg.menuOpacity));
+		graphics.fill(x1, y2, x2, y2 + 1, col(C_BLACK, a));
+		graphics.fill(px + 7, py + 7, px + 11, py + 11, col(accent(), a));
+		graphics.text(font, "Inspect", px + 15, py + 6, col(C_TEXT, a), true);
 		String key = Inspect.inspectKey != null ? Inspect.inspectKey.getTranslatedKeyMessage().getString() : "?";
 		String hint = "Keybind [" + key + "]";
-		g.text(font, hint, gearX() - 6 - font.width(hint), py + 6, col(C_TEXT_FAINT, a), false);
-		drawGear(g, mx, my, a);
+		graphics.text(font, hint, gearX() - 6 - font.width(hint), py + 6, col(C_TEXT_FAINT, a), false);
+		drawGear(graphics, mx, my, a);
 	}
 
 	private int gearX() {
@@ -325,12 +325,14 @@ public class InspectConfigScreen extends Screen {
 		g.fill(x + 1, y + 1, x + GEAR - 1, y + GEAR - 1, col(lerpColor(0xFF2B2B2B, 0xFF383838, Math.max(gearHover, gearSpin)), a));
 		g.fill(x + 1, y + 1, x + GEAR - 1, y + 2, col(0xFF464646, a));
 		g.fill(x + 1, y + GEAR - 2, x + GEAR - 1, y + GEAR - 1, col(lerpColor(0xFF1A1A1A, accent(), Math.max(gearHover, gearSpin)), a));
+
 		int c = col(lerpColor(C_TEXT_DIM, accent(), Math.max(gearSpin, gearHover * 0.6f)), a);
 		int ox = x + 2, oy = y + 2;
 		g.fill(ox + 2, oy + 1, ox + 6, oy + 7, c);
 		g.fill(ox + 1, oy + 2, ox + 7, oy + 6, c);
 		g.fill(ox + 3, oy, ox + 5, oy + 8, c);
 		g.fill(ox, oy + 3, ox + 8, oy + 5, c);
+
 		if (gearSpin > 0.5f) {
 			g.fill(ox + 1, oy + 1, ox + 2, oy + 2, c);
 			g.fill(ox + 6, oy + 1, ox + 7, oy + 2, c);
@@ -353,6 +355,7 @@ public class InspectConfigScreen extends Screen {
 			drawUnderline(g, ty, a);
 			return;
 		}
+
 		int segW = cw / TAB_NAMES.length;
 		for (int i = 0; i < TAB_NAMES.length; i++) {
 			int sx = cx + i * segW;
@@ -361,6 +364,7 @@ public class InspectConfigScreen extends Screen {
 			int tw = font.width(TAB_NAMES[i]);
 			g.text(font, TAB_NAMES[i], sx + (segW - tw) / 2, ty + 4, col(c, a), i == tab);
 		}
+
 		int tw = font.width(TAB_NAMES[tab]);
 		moveUnderline(cx + tab * segW + (segW - tw) / 2.0f - 2, tw + 4);
 		drawUnderline(g, ty, a);
@@ -371,6 +375,7 @@ public class InspectConfigScreen extends Screen {
 			underlineX = targetX;
 			underlineW = targetW;
 		}
+
 		float k = 1 - (float) Math.exp(-dt / 0.045f);
 		underlineX += (targetX - underlineX) * k;
 		underlineW += (targetW - underlineW) * k;
@@ -458,10 +463,10 @@ public class InspectConfigScreen extends Screen {
 	}
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
+	public boolean mouseClicked(@NonNull MouseButtonEvent event, boolean doubleClick) {
 		if (closing) return true;
-		double mx = e.x(), my = e.y();
-		int button = e.button();
+		double mx = event.x(), my = event.y();
+		int button = event.button();
 
 		if (button == 0 && overGear(mx, my)) {
 			switchTab(tab == MENU_TAB ? mainTab : MENU_TAB);
@@ -508,25 +513,25 @@ public class InspectConfigScreen extends Screen {
 				y += h;
 			}
 		}
-		return super.mouseClicked(e, doubleClick);
+		return super.mouseClicked(event, doubleClick);
 	}
 
 	@Override
-	public boolean mouseDragged(@NonNull MouseButtonEvent e, double dx, double dy) {
+	public boolean mouseDragged(@NonNull MouseButtonEvent event, double dx, double dy) {
 		if (dragging != null) {
-			dragging.drag(e.x(), cx, cw);
+			dragging.drag(event.x(), cx, cw);
 			return true;
 		}
-		return super.mouseDragged(e, dx, dy);
+		return super.mouseDragged(event, dx, dy);
 	}
 
 	@Override
-	public boolean mouseReleased(@NonNull MouseButtonEvent e) {
+	public boolean mouseReleased(@NonNull MouseButtonEvent event) {
 		if (dragging != null) {
 			dragging = null;
 			return true;
 		}
-		return super.mouseReleased(e);
+		return super.mouseReleased(event);
 	}
 
 	@Override
@@ -684,6 +689,7 @@ public class InspectConfigScreen extends Screen {
 
 			g.fill(tx, cyy - 2, tx + TRACK_W, cyy + 2, col(C_BLACK, a));
 			g.fill(tx + 1, cyy - 1, tx + TRACK_W - 1, cyy + 1, col(C_TRACK, a));
+
 			int hx = tx + Math.round(shown * (TRACK_W - 6));
 			g.fill(tx + 1, cyy - 1, hx + 1, cyy + 1, col(accentDark(), a));
 			g.fill(hx, cyy - 6, hx + 6, cyy + 6, col(C_BLACK, a));
@@ -694,9 +700,8 @@ public class InspectConfigScreen extends Screen {
 		boolean mouseDown(double mx, int x, int w, int button) {
 			if (button != 0) return false;
 			int tx = x + w - TRACK_W - 2;
-			if (mx < tx - 4) {
-				return false;
-			}
+			if (mx < tx - 4) return false;
+
 			drag(mx, x, w);
 			return true;
 		}
@@ -801,16 +806,16 @@ public class InspectConfigScreen extends Screen {
 		}
 
 		@Override
-		void draw(GuiGraphicsExtractor g, int x, int y, int w, int mx, int my, float a) {
-			super.draw(g, x, y, w, mx, my, a);
+		void draw(GuiGraphicsExtractor graphics, int x, int y, int w, int mx, int my, float a) {
+			super.draw(graphics, x, y, w, mx, my, a);
 			int sx = swatchStart(x, w);
 			for (int i = 0; i < ACCENT_PRESETS.length; i++) {
 				int bx = sx + i * (SW + GAP), by = y + 4;
 				boolean sel = (cfg.menuAccent | 0xFF000000) == ACCENT_PRESETS[i];
 				boolean hov = mx >= bx && mx < bx + SW && my >= by && my < by + SW;
-				g.fill(bx - 1, by - 1, bx + SW + 1, by + SW + 1, col(sel ? 0xFFFFFFFF : hov ? 0xFF8A8A8A : C_BLACK, a));
-				g.fill(bx, by, bx + SW, by + SW, col(ACCENT_PRESETS[i], a));
-				g.fill(bx, by, bx + SW, by + 1, col(0x40FFFFFF, a));
+				graphics.fill(bx - 1, by - 1, bx + SW + 1, by + SW + 1, col(sel ? 0xFFFFFFFF : hov ? 0xFF8A8A8A : C_BLACK, a));
+				graphics.fill(bx, by, bx + SW, by + SW, col(ACCENT_PRESETS[i], a));
+				graphics.fill(bx, by, bx + SW, by + 1, col(0x40FFFFFF, a));
 			}
 		}
 
