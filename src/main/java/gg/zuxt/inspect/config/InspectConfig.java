@@ -40,7 +40,7 @@ public final class InspectConfig {
 	public float rareChance = 0.05f;
 	public boolean rareSparkle = true;
 	public ArmMode armMode = ArmMode.INSPECT;
-	public float reach = 0.08f;
+	public float reach = 0.10f;
 
 	public boolean repeat = false;
 	public boolean restartOnPress = true;
@@ -108,6 +108,7 @@ public final class InspectConfig {
 				Inspect.LOGGER.warn("Could not read {}, using defaults", FILE_NAME, e);
 			}
 		}
+
 		instance = cfg == null ? new InspectConfig() : cfg;
 		instance.sanitize();
 		save();
@@ -178,14 +179,15 @@ public final class InspectConfig {
 		menuDim = clamp(menuDim, 0.0f, 0.8f, 0.30f);
 		menuAnimSpeed = clamp(menuAnimSpeed, 0.5f, 2.0f, 1.0f);
 		if (menuPosition == null) menuPosition = MenuPosition.LEFT;
+
 		Map<String, Boolean> fixed = defaultCategories();
 		if (categories != null) {
 			for (Map.Entry<String, Boolean> e : categories.entrySet()) {
 				if (fixed.containsKey(e.getKey()) && e.getValue() != null) fixed.put(e.getKey(), e.getValue());
 			}
 		}
-		categories = fixed;
 
+		categories = fixed;
 	}
 
 	private static float clamp(float v, float min, float max, float def) {

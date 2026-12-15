@@ -33,7 +33,6 @@ public enum ItemCategory {
 
 	public static ItemCategory classify(ItemStack stack) {
 		if (stack.isEmpty()) return HAND;
-
 		if (stack.is(ItemTags.SPEARS) || stack.getItem() instanceof TridentItem) return SPEAR;
 		if (stack.is(ItemTags.SWORDS) || stack.is(ItemTags.AXES) || stack.is(Items.MACE)) return MELEE;
 		if (stack.getItem() instanceof BowItem || stack.getItem() instanceof CrossbowItem) return RANGED;

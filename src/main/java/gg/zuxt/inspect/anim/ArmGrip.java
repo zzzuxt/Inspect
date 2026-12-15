@@ -30,8 +30,7 @@ public enum ArmGrip {
 	public final float qx, qy, qz, qw;
 	public final float ox, oy, oz, orx, ory, orz;
 
-	ArmGrip(float gx, float gy, float gz, float qx, float qy, float qz, float qw,
-			float ox, float oy, float oz, float orx, float ory, float orz) {
+	ArmGrip(float gx, float gy, float gz, float qx, float qy, float qz, float qw, float ox, float oy, float oz, float orx, float ory, float orz) {
 		this.ox = ox;
 		this.oy = oy;
 		this.oz = oz;

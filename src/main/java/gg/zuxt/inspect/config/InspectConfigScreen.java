@@ -28,8 +28,7 @@ public class InspectConfigScreen extends Screen {
 	private static final int C_TEXT = 0xFFE4E4E4;
 	private static final int C_TEXT_DIM = 0xFF9C9C9C;
 	private static final int C_TEXT_FAINT = 0xFF626262;
-	private static final int[] ACCENT_PRESETS = {
-			0xFFE3B341, 0xFFE8803A, 0xFFE06A7E, 0xFFA07CE0, 0xFF4FA8E0, 0xFF4CC26A, 0xFFA6D13A, 0xFFD8D8D8};
+	private static final int[] ACCENT_PRESETS = {0xFFE3B341, 0xFFE8803A, 0xFFE06A7E, 0xFFA07CE0, 0xFF4FA8E0, 0xFF4CC26A, 0xFFA6D13A, 0xFFD8D8D8};
 	private static final int C_TRACK = 0xFF2E2E2E;
 	private static final int C_KNOB = 0xFFC4C4C4;
 	private static final int C_KNOB_HI = 0xFFF0F0F0;
@@ -85,6 +84,7 @@ public class InspectConfigScreen extends Screen {
 		List<Row> general = new ArrayList<>();
 		general.add(new Toggle("Enabled", "Master switch for the inspect animation.",
 				() -> cfg.enabled, v -> cfg.enabled = v));
+
 		general.add(new Section("Timing"));
 		general.add(new Slider("Speed", "Playback speed of every inspect animation.",
 				0.25f, 3.0f, 0.05f, () -> cfg.speed, v -> cfg.speed = v, v -> String.format("%.2fx", v)));
@@ -92,6 +92,7 @@ public class InspectConfigScreen extends Screen {
 				0.5f, 3.0f, 0.05f, () -> cfg.duration, v -> cfg.duration = v, v -> String.format("%.2fx", v)));
 		general.add(new Slider("Ease In", "How long the hand takes to blend from whatever it was doing into the inspect.",
 				0.05f, 0.8f, 0.01f, () -> cfg.easeIn, v -> cfg.easeIn = v, v -> String.format("%.2fs", v)));
+
 		general.add(new Section("Rare"));
 		general.add(new Toggle("Rare Animations", "Sometimes play a special variant instead of the usual inspect.",
 				() -> cfg.rareEnabled, v -> cfg.rareEnabled = v));
@@ -99,6 +100,7 @@ public class InspectConfigScreen extends Screen {
 				0.0f, 1.0f, 0.01f, () -> cfg.rareChance, v -> cfg.rareChance = v, v -> Math.round(v * 100) + "%"));
 		general.add(new Toggle("Sparkle", "A quick burst of pixel sparkles on the item when a rare inspect plays.",
 				() -> cfg.rareSparkle, v -> cfg.rareSparkle = v));
+
 		general.add(new Section("Hand"));
 		general.add(new Cycle<>("Show Arm", "Draw your arm holding the item. Vanilla only shows it when your hand is empty.",
 				InspectConfig.ArmMode.values(), () -> cfg.armMode, v -> cfg.armMode = v, m -> m.label));
@@ -114,6 +116,7 @@ public class InspectConfigScreen extends Screen {
 				() -> cfg.restartOnPress, v -> cfg.restartOnPress = v));
 		behaviour.add(new Toggle("Idle Sway", "Adds a faint hand drift on top of the animation so it never looks frozen.",
 				() -> cfg.idleSway, v -> cfg.idleSway = v));
+
 		behaviour.add(new Section("Interrupts"));
 		behaviour.add(new Toggle("Swing Cancel", "Attacking or punching fades the inspect out under the swing.",
 				() -> cfg.swingInterrupts, v -> cfg.swingInterrupts = v));
@@ -145,6 +148,7 @@ public class InspectConfigScreen extends Screen {
 				0.0f, 0.8f, 0.01f, () -> cfg.menuDim, v -> cfg.menuDim = v, v -> Math.round(v * 100) + "%"));
 		menu.add(new Cycle<>("Position", "Which side of the screen the panel sits on.",
 				InspectConfig.MenuPosition.values(), () -> cfg.menuPosition, v -> cfg.menuPosition = v, m -> m.label));
+
 		menu.add(new Section("Feel"));
 		menu.add(new Slider("Menu Animations", "Speed of the menu's own transitions.",
 				0.5f, 2.0f, 0.05f, () -> cfg.menuAnimSpeed, v -> cfg.menuAnimSpeed = v, v -> String.format("%.2fx", v)));
@@ -194,6 +198,7 @@ public class InspectConfigScreen extends Screen {
 		ph = Math.min(276, this.height - 16);
 		int baseX;
 		int dir;
+
 		InspectConfig.MenuPosition pos = this.width < PANEL_W * 2 + 40 ? InspectConfig.MenuPosition.CENTER : cfg.menuPosition;
 		switch (pos) {
 			case RIGHT -> {
@@ -209,6 +214,7 @@ public class InspectConfigScreen extends Screen {
 				dir = -1;
 			}
 		}
+
 		float e = easeOutCubic(open) * (1 - easeInCubic(close));
 		px = baseX + dir * Math.round((1 - e) * 14);
 		py = (this.height - ph) / 2;
@@ -249,6 +255,7 @@ public class InspectConfigScreen extends Screen {
 				return;
 			}
 		}
+
 		tabSwitch = Math.min(1, tabSwitch + dt / 0.18f);
 		descAnim = Math.min(1, descAnim + dt / 0.15f);
 		if (resetConfirm > 0) resetConfirm = Math.max(0, resetConfirm - rawDt);
@@ -288,7 +295,7 @@ public class InspectConfigScreen extends Screen {
 		g.fill(px + 7, py + 7, px + 11, py + 11, col(accent(), a));
 		g.text(font, "Inspect", px + 15, py + 6, col(C_TEXT, a), true);
 		String key = Inspect.inspectKey != null ? Inspect.inspectKey.getTranslatedKeyMessage().getString() : "?";
-		String hint = "[" + key + "] to inspect";
+		String hint = "Keybind [" + key + "]";
 		g.text(font, hint, gearX() - 6 - font.width(hint), py + 6, col(C_TEXT_FAINT, a), false);
 		drawGear(g, mx, my, a);
 	}
@@ -337,7 +344,7 @@ public class InspectConfigScreen extends Screen {
 		int ty = py + HEADER_H + 1;
 		if (tab >= MENU_TAB) {
 			boolean hov = !closing && mx >= cx && mx < cx + 40 && my >= ty && my < ty + TABS_H;
-			g.text(font, "<  Back", cx + 2, ty + 4, col(hov ? C_TEXT : C_TEXT_DIM, a), hov);
+			g.text(font, "← Back", cx + 2, ty + 4, col(hov ? C_TEXT : C_TEXT_DIM, a), hov);
 			String t = "Menu Settings";
 			g.text(font, t, cx + cw - 2 - font.width(t), ty + 4, col(C_TEXT, a), true);
 			float targetX = cx + cw - 4 - font.width(t);
@@ -654,8 +661,7 @@ public class InspectConfigScreen extends Screen {
 		final Function<Float, String> fmt;
 		float shown = Float.NaN;
 
-		Slider(String label, String desc, float min, float max, float step, Supplier<Float> get, Consumer<Float> set,
-			   Function<Float, String> fmt) {
+		Slider(String label, String desc, float min, float max, float step, Supplier<Float> get, Consumer<Float> set, Function<Float, String> fmt) {
 			super(label, desc);
 			this.min = min;
 			this.max = max;
@@ -732,10 +738,10 @@ public class InspectConfigScreen extends Screen {
 			String v = name.apply(get.get());
 			int right = x + w - 2;
 			int arrowC = col(lerpColor(C_TEXT_FAINT, accent(), hover), a);
-			g.text(font, ">", right - font.width(">"), y + 5, arrowC, false);
-			int vx = right - font.width(">") - 4 - font.width(v);
+			g.text(font, "→", right - font.width("→"), y + 5, arrowC, false);
+			int vx = right - font.width("→") - 4 - font.width(v);
 			g.text(font, v, vx, y + 5, col(C_TEXT, a), true);
-			g.text(font, "<", vx - 4 - font.width("<"), y + 5, arrowC, false);
+			g.text(font, "←", vx - 4 - font.width("←"), y + 5, arrowC, false);
 		}
 
 		@Override

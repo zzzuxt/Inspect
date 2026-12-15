@@ -46,6 +46,7 @@ public final class InspectAnimation {
 	public static void setReach(float value) {
 		globalReach = value;
 	}
+
 	private float[] keyTime;
 	private Pose[] keyPose;
 	private float[][] keyVel;
@@ -93,16 +94,19 @@ public final class InspectAnimation {
 		if (h <= 0) return keyPose[i + 1];
 		float s = (sec - keyTime[i]) / h;
 		if (segmentIsMove[i]) s = s * (1 + SNAP * (1 - s));
+
 		float s2 = s * s, s3 = s2 * s;
 		float h00 = 2 * s3 - 3 * s2 + 1;
 		float h10 = s3 - 2 * s2 + s;
 		float h01 = -2 * s3 + 3 * s2;
 		float h11 = s3 - s2;
 		float[] out = new float[6];
+
 		for (int c = 0; c < 6; c++) {
 			out[c] = h00 * keyPose[i].get(c) + h10 * h * keyVel[i][c]
 					+ h01 * keyPose[i + 1].get(c) + h11 * h * keyVel[i + 1][c];
 		}
+
 		return Pose.fromArray(out);
 	}
 
@@ -182,28 +186,34 @@ public final class InspectAnimation {
 				moves.add(false);
 				continue;
 			}
+
 			Pose bp = poseOf(i);
 			t += stretch(b.move, b.kind == Kind.VIA) * (i == 0 ? launchScale : 1.0f);
 			times.add(t);
 			poses.add(bp);
 			moves.add(true);
+
 			if (b.kind == Kind.VIA) {
 				vels.add(new float[6]);
 				isVia.add(true);
 				continue;
 			}
+
 			isVia.add(false);
 			if (b.kind == Kind.END || b.hold <= 0) {
 				vels.add(new float[6]);
 				continue;
 			}
+
 			Pose next = i + 1 < beats.size() ? poseOf(i + 1) : Pose.IDENTITY;
 			float hold = b.hold * HOLD_SCALE * durationMul;
 			float[] drift = new float[6];
+
 			for (int c = 0; c < 6; c++) {
 				float lim = c < 3 ? DRIFT_MAX_POS : DRIFT_MAX_ANGLE;
 				drift[c] = Math.max(-lim, Math.min(lim, (next.get(c) - bp.get(c)) * DRIFT_FRACTION));
 			}
+
 			float[] v = new float[6];
 			for (int c = 0; c < 6; c++) v[c] = drift[c] / hold;
 			vels.add(v);
