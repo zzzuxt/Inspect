@@ -83,6 +83,7 @@ public abstract class ItemInHandRendererMixin {
 		Pose wiggle = InspectController.wiggle();
 		float spin = InspectController.itemSpin();
 		boolean spinning = Math.abs(Pose.wrap(spin)) > 0.01f;
+
 		float[] lift = InspectController.itemLift();
 		boolean lifted = Math.abs(lift[0]) + Math.abs(lift[1]) + Math.abs(lift[2]) > 1.0E-4f;
 		if (!itemStack.isEmpty() && lifted) {
@@ -90,6 +91,7 @@ public abstract class ItemInHandRendererMixin {
 			Vector3f d = new Matrix4f(handToCamera).invert().transformDirection(side * lift[0], lift[1], lift[2], new Vector3f());
 			poseStack.translate(d.x, d.y, d.z);
 		}
+
 		if (!itemStack.isEmpty() && (spinning || !wiggle.isIdentity())) {
 			float gx = grip == ArmGrip.NONE ? side * HAND_X : side * grip.gx;
 			float gy = (grip == ArmGrip.NONE ? HAND_Y : grip.gy) - 0.6f * inverseArmHeight;
