@@ -1,13 +1,20 @@
+<div align="center">
+
 # Inspect
 
-Client-side Fabric mod (Minecraft 26.2) that lets you inspect your held item like in Counter-Strike or VALORANT.
+Client-side Fabric mod for Minecraft 26.2, that adds inspecting your held item like in Counter-Strike or VALORANT.
 
-- **Y** — inspect held item (rebindable, "Inspect" category in Controls)
-- **K** — open the settings panel (also available from Mod Menu if installed)
+[![Download on Modrinth](https://raw.githubusercontent.com/intergrav/devins-badges/c7fd18efdadd1c3f12ae56b49afd834640d2d797/assets/cozy/available/modrinth_vector.svg)](https://modrinth.com/mod/inspectanimations)
+[![Requires Fabric API](https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3/assets/cozy/requires/fabric-api_vector.svg)](https://modrinth.com/mod/fabric-api)
+[![View on GitHub](https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3/assets/cozy/social/github-plural_vector.svg)](https://github.com/zzzuxt/Inspect/)
 
-Each item type has its own normal and rare inspect: global, melee (swords/axes/mace), spears & trident,
+</div>
+
+## Default Keybinds:
+- **`Y`** — Inspect the currently held item,
+- **`Right Alt`** — Open the Inspect setting menu.
+
+Each type of item category has its own normal and rare inspect animations: global, melee (swords/axes/mace), spears & trident,
 bows & crossbows, tools, food & potions, blocks, shields and the empty hand.
 
-Settings are saved to `.minecraft/config/inspect_cfg.json`.
-
-The mod is purely visual: it registers no packets and never sends anything to the server.
+Inspect can be customized, with the config saving in the `.minecraft\config\inspect` folder as `config.json`.
