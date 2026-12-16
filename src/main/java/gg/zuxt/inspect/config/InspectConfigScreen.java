@@ -5,6 +5,7 @@ import gg.zuxt.inspect.InspectController;
 import gg.zuxt.inspect.anim.ItemCategory;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -28,7 +29,7 @@ public class InspectConfigScreen extends Screen {
 	private static final int C_TEXT = 0xFFE4E4E4;
 	private static final int C_TEXT_DIM = 0xFF9C9C9C;
 	private static final int C_TEXT_FAINT = 0xFF626262;
-	private static final int[] ACCENT_PRESETS = {0xFFE3B341, 0xFFE8803A, 0xFFE06A7E, 0xFFA07CE0, 0xFF4FA8E0, 0xFF4CC26A, 0xFFA6D13A, 0xFFD8D8D8};
+	private static final int DEFAULT_ACCENT = 0xFFE3B341;
 	private static final int C_TRACK = 0xFF2E2E2E;
 	private static final int C_KNOB = 0xFFC4C4C4;
 	private static final int C_KNOB_HI = 0xFFF0F0F0;
@@ -70,6 +71,22 @@ public class InspectConfigScreen extends Screen {
 	private float resetConfirm;
 
 	private static final int DD_ITEM_H = 13;
+
+	private static final int PK_W = 146;
+	private static final int PK_H = 226;
+	private static final int PK_SV = 110;
+	private boolean pickerOpen;
+	private boolean pickerClosing;
+	private float pickerAnim;
+	private int pkX, pkY, pickerOriginal;
+	private float pkH, pkS, pkV;
+	private int pkDrag;
+	private String hexText = "";
+	private boolean hexFocused;
+	private boolean hexSelected;
+	private float caret;
+	private final Button pkReset = new Button("Reset", () -> setPickerColor(DEFAULT_ACCENT));
+	private final Button pkDone = new Button("Done", this::closePicker);
 	private Cycle<?> dropdown;
 	private boolean dropdownClosing;
 	private float dropdownAnim;
@@ -93,9 +110,9 @@ public class InspectConfigScreen extends Screen {
 				() -> cfg.enabled, v -> cfg.enabled = v));
 
 		general.add(new Section("Timing"));
-		general.add(new Slider("Speed", "Playback speed of every inspect animation.",
+		general.add(new Slider("Animation Speed", "Playback rate of every Inspect animation.",
 				0.25f, 3.0f, 0.05f, () -> cfg.speed, v -> cfg.speed = v, v -> String.format("%.2fx", v)));
-		general.add(new Slider("Duration", "Stretches the middle of the inspect so it lingers longer. Raising and lowering keep their speed.",
+		general.add(new Slider("Duration", "Stretches the middle of the animation so it lasts longer.",
 				0.5f, 3.0f, 0.05f, () -> cfg.duration, v -> cfg.duration = v, v -> String.format("%.2fx", v)));
 		general.add(new Slider("Ease In", "How long the hand takes to blend from whatever it was doing into the inspect.",
 				0.05f, 0.8f, 0.01f, () -> cfg.easeIn, v -> cfg.easeIn = v, v -> String.format("%.2fs", v)));
@@ -109,29 +126,29 @@ public class InspectConfigScreen extends Screen {
 				() -> cfg.rareSparkle, v -> cfg.rareSparkle = v));
 
 		general.add(new Section("Hand"));
-		general.add(new Cycle<>("Show Arm", "Draw your arm holding the item. Vanilla only shows it when your hand is empty.",
+		general.add(new Cycle<>("Show Arm", "Renders your arm holding the item in first person.",
 				InspectConfig.ArmMode.values(), () -> cfg.armMode, v -> cfg.armMode = v, m -> m.label));
-		general.add(new Slider("Reach", "How far out in front the item is held while inspecting. Higher keeps more of the screen clear.",
+		general.add(new Slider("Distance", "How far in front of the player the item is held while inspecting.",
 				0.0f, 0.50f, 0.005f, () -> cfg.reach, v -> cfg.reach = v, v -> String.format("%.3f", v)));
 		tabs.add(general);
 
 		List<Row> behaviour = new ArrayList<>();
 		behaviour.add(new Section("Playback"));
-		behaviour.add(new Toggle("Repeat Animation", "Loop the inspect until something interrupts it.",
+		behaviour.add(new Toggle("Repeat Animation", "Loop the animation repeatedly until something cancels it.",
 				() -> cfg.repeat, v -> cfg.repeat = v));
-		behaviour.add(new Toggle("Re-press Restarts", "Pressing the key again restarts the inspect, blending smoothly into the new one.",
+		behaviour.add(new Toggle("Re-press Restarts", "Pressing the keybind again restarts the animation.",
 				() -> cfg.restartOnPress, v -> cfg.restartOnPress = v));
-		behaviour.add(new Toggle("Idle Sway", "Adds a faint hand drift on top of the animation so it never looks frozen.",
+		behaviour.add(new Toggle("Idle Sway", "Adds a slight sway along with the animation so it never looks static.",
 				() -> cfg.idleSway, v -> cfg.idleSway = v));
 
 		behaviour.add(new Section("Interrupts"));
-		behaviour.add(new Toggle("Swing Cancel", "Attacking or punching fades the inspect out under the swing.",
+		behaviour.add(new Toggle("Swing Cancel", "Attacking cancels the current animation.",
 				() -> cfg.swingInterrupts, v -> cfg.swingInterrupts = v));
-		behaviour.add(new Toggle("While Digging", "Allow inspecting while mining a block. Off: mining cancels it.",
-				() -> cfg.allowWhileDigging, v -> cfg.allowWhileDigging = v));
-		behaviour.add(new Toggle("Lower Off-Hand", "Tucks the off-hand item down while inspecting.",
+
+		behaviour.add(new Section("Misc"));
+		behaviour.add(new Toggle("Lower Off Hand", "Lowers the off hand item down while inspecting the main hand.",
 				() -> cfg.lowerOffhand, v -> cfg.lowerOffhand = v));
-		behaviour.add(new Slider("Fade Out", "How quickly an interrupted inspect fades out.",
+		behaviour.add(new Slider("Ease Out", "How quickly an interrupted inspect smoothly fades out.",
 				0.05f, 0.6f, 0.01f, () -> cfg.interruptFade, v -> cfg.interruptFade = v, v -> String.format("%.2fs", v)));
 		tabs.add(behaviour);
 
@@ -139,31 +156,31 @@ public class InspectConfigScreen extends Screen {
 		items.add(new Section("Unique Animations"));
 		for (ItemCategory c : ItemCategory.values()) {
 			if (c == ItemCategory.GLOBAL) continue;
-			items.add(new Toggle(c.label, "On: " + c.label.toLowerCase() + " use their own inspect. Off: they use the global one.",
+			items.add(new Toggle(c.label, "ON: " + c.label.toLowerCase() + " use their own inspect. OFF: they use the global one.",
 					() -> cfg.usesUnique(c), v -> cfg.setUnique(c, v)));
 		}
 		tabs.add(items);
 
 		List<Row> menu = new ArrayList<>();
-		menu.add(new Section("Look"));
-		menu.add(new AccentRow());
-		menu.add(new Slider("Accent Hue", "Fine-tune the accent colour.",
-				0f, 359f, 1f, () -> hueOf(cfg.menuAccent), v -> cfg.menuAccent = fromHue(v), v -> Math.round(v) + "\u00b0"));
-		menu.add(new Slider("Panel Opacity", "How see-through the panel background is.",
-				0.4f, 1.0f, 0.01f, () -> cfg.menuOpacity, v -> cfg.menuOpacity = v, v -> Math.round(v * 100) + "%"));
-		menu.add(new Slider("Backdrop Dim", "How much the game behind the menu is darkened.",
-				0.0f, 0.8f, 0.01f, () -> cfg.menuDim, v -> cfg.menuDim = v, v -> Math.round(v * 100) + "%"));
-		menu.add(new Cycle<>("Position", "Which side of the screen the panel sits on.",
+		menu.add(new Section("Display"));
+		menu.add(new Cycle<>("Menu Position", "Which side of the screen the Inspect menu appears on.",
 				InspectConfig.MenuPosition.values(), () -> cfg.menuPosition, v -> cfg.menuPosition = v, m -> m.label));
+		menu.add(new ColorRow("Accent Color", "Colour used for highlights, toggles and sliders. Click the swatch to open the colour picker."));
+		menu.add(new Slider("Panel Opacity", "The opacity of the Inspect menu's background panel.",
+				0.4f, 1.0f, 0.01f, () -> cfg.menuOpacity, v -> cfg.menuOpacity = v, v -> Math.round(v * 100) + "%"));
+		menu.add(new Slider("Background Dim", "How much the screen is darkened behind the Inspect menu.",
+				0.0f, 0.8f, 0.01f, () -> cfg.menuDim, v -> cfg.menuDim = v, v -> Math.round(v * 100) + "%"));
 
-		menu.add(new Section("Feel"));
-		menu.add(new Slider("Menu Animations", "Speed of the menu's own transitions.",
+		menu.add(new Section("Animations"));
+		menu.add(new Slider("Animation Speed", "Speed of the Inspect menu's transitions/animations.",
 				0.5f, 2.0f, 0.05f, () -> cfg.menuAnimSpeed, v -> cfg.menuAnimSpeed = v, v -> String.format("%.2fx", v)));
-		menu.add(new Toggle("Reduce Motion", "Turn off the menu's slide and fade transitions.",
+		menu.add(new Toggle("Disable Animations", "Turn off the Inspect menu's transitions/animations.",
 				() -> cfg.menuReduceMotion, v -> cfg.menuReduceMotion = v));
-		menu.add(new Toggle("Click Sounds", "Play the vanilla click sound when using the menu.",
+
+		menu.add(new Section("Misc"));
+		menu.add(new Toggle("Menu Sounds", "Play click sound when interacting with the Inspect menu.",
 				() -> cfg.menuSounds, v -> cfg.menuSounds = v));
-		menu.add(new Toggle("Descriptions", "Show the description strip at the bottom of the panel.",
+		menu.add(new Toggle("Descriptions", "Show the description strip at the bottom of the Inspect menu.",
 				() -> cfg.menuDescriptions, v -> cfg.menuDescriptions = v));
 		tabs.add(menu);
 
@@ -277,6 +294,7 @@ public class InspectConfigScreen extends Screen {
 		drawContent(graphics, mouseX, mouseY, a);
 		drawFooter(graphics, mouseX, mouseY, a);
 		drawDropdown(graphics, mouseX, mouseY, a);
+		drawPicker(graphics, mouseX, mouseY, a);
 
 		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 	}
@@ -513,6 +531,290 @@ public class InspectConfigScreen extends Screen {
 		g.disableScissor();
 	}
 
+	private void openPicker() {
+		dropdown = null;
+		pickerOpen = true;
+		pickerClosing = false;
+		pickerAnim = 0;
+		pickerOriginal = accent();
+		float[] hsv = rgbToHsv(accent());
+		pkH = hsv[0];
+		pkS = hsv[1];
+		pkV = hsv[2];
+		hexText = hex(accent());
+		hexFocused = false;
+	}
+
+	private void closePicker() {
+		if (pickerOpen) pickerClosing = true;
+		hexFocused = false;
+		pkDrag = 0;
+	}
+
+	private boolean pickerActive() {
+		return pickerOpen && !pickerClosing;
+	}
+
+	private void layoutPicker() {
+		boolean leftSide = cfg.menuPosition == InspectConfig.MenuPosition.RIGHT && this.width >= PANEL_W * 2 + 40;
+		pkX = leftSide ? px - PK_W - 6 : px + PANEL_W + 6;
+		pkX = Math.max(4, Math.min(this.width - PK_W - 4, pkX));
+		pkY = Math.max(4, Math.min(this.height - PK_H - 4, py + 18));
+	}
+
+	private void setPickerColor(int argb) {
+		float[] hsv = rgbToHsv(argb);
+		if (hsv[1] > 0.001f && hsv[2] > 0.001f) pkH = hsv[0];
+		pkS = hsv[1];
+		pkV = hsv[2];
+		cfg.menuAccent = 0xFF000000 | (argb & 0xFFFFFF);
+		if (!hexFocused) hexText = hex(cfg.menuAccent);
+	}
+
+	private void applyHsv() {
+		cfg.menuAccent = hsvToRgb(pkH, pkS, pkV);
+		if (!hexFocused) hexText = hex(cfg.menuAccent);
+	}
+
+	private int svX() { return pkX + 8; }
+	private int svY() { return pkY + 22; }
+	private int hueX() { return pkX + 8 + PK_SV + 6; }
+	private int barX() { return pkX + 18; }
+	private int barW() { return 92; }
+	private int barY(int i) { return pkY + 22 + PK_SV + 10 + i * 12; }
+	private int hexX() { return pkX + 18; }
+	private int hexY() { return pkY + 22 + PK_SV + 10 + 3 * 12 + 2; }
+
+	private boolean overPicker(double mx, double my) {
+		return pickerOpen && mx >= pkX && mx < pkX + PK_W && my >= pkY && my < pkY + PK_H;
+	}
+
+	private boolean overPickerClose(double mx, double my) {
+		int bx = pkX + PK_W - 4 - 12, by = pkY + 3;
+		return mx >= bx && mx < bx + 12 && my >= by && my < by + 12;
+	}
+
+	private void pickerDrag(double mx, double my) {
+		switch (pkDrag) {
+			case 1 -> {
+				pkS = clamp((float) (mx - svX()) / (PK_SV - 1), 0, 1);
+				pkV = 1 - clamp((float) (my - svY()) / (PK_SV - 1), 0, 1);
+				applyHsv();
+			}
+			case 2 -> {
+				pkH = clamp((float) (my - svY()) / (PK_SV - 1), 0, 1) * 360f;
+				if (pkH >= 360f) pkH = 359.9f;
+				applyHsv();
+			}
+			case 3, 4, 5 -> {
+				int v = Math.round(clamp((float) (mx - barX()) / (barW() - 1), 0, 1) * 255);
+				int c = accent();
+				int shift = pkDrag == 3 ? 16 : pkDrag == 4 ? 8 : 0;
+				c = (c & ~(0xFF << shift)) | (v << shift);
+				setPickerColor(c);
+			}
+			default -> {}
+		}
+	}
+
+	private boolean pickerClick(double mx, double my, int button) {
+		if (button != 0) return true;
+		if (overPickerClose(mx, my)) {
+			click();
+			closePicker();
+			return true;
+		}
+		boolean wasFocused = hexFocused;
+		hexFocused = false;
+		if (wasFocused) commitHex();
+		if (mx >= svX() && mx < svX() + PK_SV && my >= svY() && my < svY() + PK_SV) pkDrag = 1;
+		else if (mx >= hueX() - 1 && mx < hueX() + 13 && my >= svY() && my < svY() + PK_SV) pkDrag = 2;
+		else {
+			for (int i = 0; i < 3; i++) {
+				if (mx >= barX() - 2 && mx < barX() + barW() + 2 && my >= barY(i) - 2 && my < barY(i) + 8) pkDrag = 3 + i;
+			}
+		}
+		if (pkDrag > 0) {
+			pickerDrag(mx, my);
+			return true;
+		}
+		if (mx >= hexX() && mx < hexX() + 56 && my >= hexY() && my < hexY() + 13) {
+			hexFocused = true;
+			hexSelected = false;
+			caret = 0;
+			return true;
+		}
+		for (Button b : new Button[]{pkReset, pkDone}) {
+			if (b.contains(mx, my)) {
+				click();
+				b.action.run();
+				return true;
+			}
+		}
+		return true;
+	}
+
+	private void commitHex() {
+		if (hexText.length() == 6) {
+			try {
+				setPickerColor(0xFF000000 | Integer.parseInt(hexText, 16));
+			} catch (NumberFormatException ignored) {}
+		}
+		hexText = hex(accent());
+	}
+
+	private void drawPicker(GuiGraphicsExtractor g, int mx, int my, float a) {
+		if (!pickerOpen) return;
+		pickerAnim = pickerClosing ? Math.max(0, pickerAnim - dt / 0.12f) : Math.min(1, pickerAnim + dt / 0.16f);
+		if (pickerClosing && pickerAnim <= 0) {
+			pickerOpen = false;
+			return;
+		}
+		layoutPicker();
+		float e = easeOutCubic(pickerAnim);
+		float o = a * e;
+		boolean leftSide = pkX < px;
+		int slide = cfg.menuReduceMotion ? 0 : Math.round((1 - e) * 8) * (leftSide ? 1 : -1);
+		int x0 = pkX;
+		pkX += slide;
+		caret += dt;
+
+		int x1 = pkX, y1 = pkY, x2 = pkX + PK_W, y2 = pkY + PK_H;
+		float fo = o * cfg.menuOpacity;
+		g.fill(x1 + 2, y1 + 2, x2 + 2, y2 + 2, col(0x66000000, fo));
+		g.fill(x1, y1, x2, y2, col(C_BLACK, o));
+		g.fill(x1 + 1, y1 + 1, x2 - 1, y2 - 1, col(C_FILL, fo));
+		g.fill(x1 + 1, y1 + 1, x2 - 1, y1 + 2, col(C_BEVEL_HI, fo));
+		g.fill(x1 + 1, y1 + 2, x1 + 2, y2 - 1, col(C_BEVEL_HI, fo));
+		g.fill(x1 + 2, y2 - 2, x2 - 1, y2 - 1, col(C_BEVEL_LO, fo));
+		g.fill(x2 - 2, y1 + 2, x2 - 1, y2 - 2, col(C_BEVEL_LO, fo));
+		g.fill(x1 + 2, y1 + 2, x2 - 2, y1 + 17, col(C_HEADER, fo));
+		g.fill(x1 + 2, y1 + 17, x2 - 2, y1 + 18, col(C_BLACK, o));
+		g.text(font, "Accent Colour", x1 + 7, y1 + 6, col(C_TEXT, o), true);
+
+		int bx = x2 - 4 - 12, by = y1 + 3;
+		boolean closeHov = overPickerClose(mx, my);
+		g.fill(bx, by, bx + 12, by + 12, col(C_BLACK, o));
+		g.fill(bx + 1, by + 1, bx + 11, by + 11, col(closeHov ? 0xFF383838 : 0xFF2B2B2B, o));
+		int xc = col(closeHov ? accent() : C_TEXT_DIM, o);
+		for (int i = 0; i < 6; i++) {
+			g.fill(bx + 3 + i, by + 3 + i, bx + 4 + i, by + 4 + i, xc);
+			g.fill(bx + 8 - i, by + 3 + i, bx + 9 - i, by + 4 + i, xc);
+		}
+
+		int sx = svX(), sy = svY();
+		g.fill(sx - 1, sy - 1, sx + PK_SV + 1, sy + PK_SV + 1, col(C_BLACK, o));
+		for (int i = 0; i < PK_SV; i++) {
+			int top = hsvToRgb(pkH, i / (float) (PK_SV - 1), 1);
+			g.fillGradient(sx + i, sy, sx + i + 1, sy + PK_SV, col(top, o), col(0xFF000000, o));
+		}
+		int mxp = sx + Math.round(pkS * (PK_SV - 1)), myp = sy + Math.round((1 - pkV) * (PK_SV - 1));
+		ring(g, mxp - 3, myp - 3, 7, col(C_BLACK, o));
+		ring(g, mxp - 2, myp - 2, 5, col(0xFFFFFFFF, o));
+
+		int hx = hueX();
+		g.fill(hx - 1, sy - 1, hx + 13, sy + PK_SV + 1, col(C_BLACK, o));
+		for (int k = 0; k < 6; k++) {
+			int ya = sy + Math.round(k * PK_SV / 6f), yb = sy + Math.round((k + 1) * PK_SV / 6f);
+			g.fillGradient(hx, ya, hx + 12, yb, col(hsvToRgb(k * 60f, 1, 1), o), col(hsvToRgb((k + 1) * 60f % 360f, 1, 1), o));
+		}
+		int hy = sy + Math.round(pkH / 360f * (PK_SV - 1));
+		g.fill(hx - 2, hy - 1, hx + 14, hy + 2, col(C_BLACK, o));
+		g.fill(hx - 1, hy, hx + 13, hy + 1, col(0xFFFFFFFF, o));
+
+		int c = accent();
+		String[] names = {"R", "G", "B"};
+		for (int i = 0; i < 3; i++) {
+			int shift = 16 - i * 8;
+			int val = (c >> shift) & 0xFF;
+			int yy = barY(i);
+			g.text(font, names[i], x1 + 8, yy - 1, col(C_TEXT_DIM, o), false);
+			int bxx = barX(), bw = barW();
+			g.fill(bxx - 1, yy - 1, bxx + bw + 1, yy + 7, col(C_BLACK, o));
+			for (int j = 0; j < bw; j++) {
+				int v = Math.round(j / (float) (bw - 1) * 255);
+				int cc = 0xFF000000 | (c & ~(0xFF << shift)) | (v << shift);
+				g.fill(bxx + j, yy, bxx + j + 1, yy + 6, col(cc, o));
+			}
+			int kx = bxx + Math.round(val / 255f * (bw - 1));
+			g.fill(kx - 2, yy - 2, kx + 3, yy + 8, col(C_BLACK, o));
+			g.fill(kx - 1, yy - 1, kx + 2, yy + 7, col(0xFFF0F0F0, o));
+			String num = String.valueOf(val);
+			g.text(font, num, x2 - 8 - font.width(num), yy - 1, col(C_TEXT, o), false);
+		}
+
+		int ex = hexX(), ey = hexY();
+		g.text(font, "#", x1 + 8, ey + 3, col(C_TEXT_DIM, o), false);
+		g.fill(ex, ey, ex + 56, ey + 13, col(hexFocused ? accent() : C_BLACK, o));
+		g.fill(ex + 1, ey + 1, ex + 55, ey + 12, col(0xFF141414, o));
+		String shown = hexText.toUpperCase();
+		if (hexFocused && hexSelected && !shown.isEmpty()) {
+			g.fill(ex + 3, ey + 2, ex + 5 + font.width(shown), ey + 11, col(accentDark(), o));
+		}
+		g.text(font, shown, ex + 4, ey + 3, col(C_TEXT, o), false);
+		if (hexFocused && !hexSelected && (caret % 1.0f) < 0.55f) {
+			int cxp = ex + 4 + font.width(shown);
+			g.fill(cxp, ey + 2, cxp + 1, ey + 11, col(C_TEXT, o));
+		}
+
+		int pvx = ex + 62, pvw = x2 - 8 - pvx;
+		g.fill(pvx - 1, ey - 1, pvx + pvw + 1, ey + 14, col(C_BLACK, o));
+		g.fill(pvx, ey, pvx + pvw / 2, ey + 13, col(pickerOriginal, o));
+		g.fill(pvx + pvw / 2, ey, pvx + pvw, ey + 13, col(c, o));
+
+		int bw2 = (PK_W - 16 - 4) / 2, byy = y2 - 6 - 16;
+		pkReset.x = x1 + 8;
+		pkReset.y = byy;
+		pkReset.w = bw2;
+		pkReset.h = 16;
+		pkDone.x = x1 + 8 + bw2 + 4;
+		pkDone.y = byy;
+		pkDone.w = bw2;
+		pkDone.h = 16;
+		pkReset.draw(g, mx, my, o);
+		pkDone.draw(g, mx, my, o);
+
+		pkX = x0;
+	}
+
+	private static void ring(GuiGraphicsExtractor g, int x, int y, int size, int c) {
+		g.fill(x, y, x + size, y + 1, c);
+		g.fill(x, y + size - 1, x + size, y + size, c);
+		g.fill(x, y + 1, x + 1, y + size - 1, c);
+		g.fill(x + size - 1, y + 1, x + size, y + size - 1, c);
+	}
+
+	private static String hex(int argb) {
+		return String.format("%06X", argb & 0xFFFFFF);
+	}
+
+	private static float[] rgbToHsv(int c) {
+		float r = ((c >> 16) & 0xFF) / 255f, g = ((c >> 8) & 0xFF) / 255f, b = (c & 0xFF) / 255f;
+		float max = Math.max(r, Math.max(g, b)), min = Math.min(r, Math.min(g, b)), d = max - min;
+		float h = 0;
+		if (d > 1.0E-5f) {
+			if (max == r) h = ((g - b) / d) % 6;
+			else if (max == g) h = (b - r) / d + 2;
+			else h = (r - g) / d + 4;
+			h *= 60;
+			if (h < 0) h += 360;
+		}
+		return new float[]{h, max <= 0 ? 0 : d / max, max};
+	}
+
+	private static int hsvToRgb(float h, float s, float v) {
+		h = ((h % 360f) + 360f) % 360f;
+		float c = v * s, x = c * (1 - Math.abs((h / 60f) % 2 - 1)), m = v - c;
+		float r, g, b;
+		if (h < 60) { r = c; g = x; b = 0; }
+		else if (h < 120) { r = x; g = c; b = 0; }
+		else if (h < 180) { r = 0; g = c; b = x; }
+		else if (h < 240) { r = 0; g = x; b = c; }
+		else if (h < 300) { r = x; g = 0; b = c; }
+		else { r = c; g = 0; b = x; }
+		return 0xFF000000 | (Math.round((r + m) * 255) << 16) | (Math.round((g + m) * 255) << 8) | Math.round((b + m) * 255);
+	}
+
 	private void drawFooter(GuiGraphicsExtractor g, int mx, int my, float a) {
 		g.fill(px + 2, footY, px + PANEL_W - 2, footY + 1, col(C_BLACK, a));
 		g.fill(px + 2, footY + 1, px + PANEL_W - 2, py + ph - 2, col(0xFF181818, a * cfg.menuOpacity));
@@ -553,6 +855,13 @@ public class InspectConfigScreen extends Screen {
 		if (closing) return true;
 		double mx = event.x(), my = event.y();
 		int button = event.button();
+
+		if (pickerActive()) {
+			if (overPicker(mx, my)) return pickerClick(mx, my, button);
+			boolean onRow = hoveredRow instanceof ColorRow;
+			closePicker();
+			if (onRow) return true;
+		}
 
 		if (dropdown != null && !dropdownClosing) {
 			int idx = dropdownIndexAt(mx, my);
@@ -615,6 +924,10 @@ public class InspectConfigScreen extends Screen {
 
 	@Override
 	public boolean mouseDragged(@NonNull MouseButtonEvent event, double dx, double dy) {
+		if (pkDrag > 0 && pickerActive()) {
+			pickerDrag(event.x(), event.y());
+			return true;
+		}
 		if (dragging != null) {
 			dragging.drag(event.x(), cx, cw);
 			return true;
@@ -624,6 +937,10 @@ public class InspectConfigScreen extends Screen {
 
 	@Override
 	public boolean mouseReleased(@NonNull MouseButtonEvent event) {
+		if (pkDrag > 0) {
+			pkDrag = 0;
+			return true;
+		}
 		if (dragging != null) {
 			dragging = null;
 			return true;
@@ -640,6 +957,57 @@ public class InspectConfigScreen extends Screen {
 
 	@Override
 	public boolean keyPressed(KeyEvent e) {
+		if (pickerActive()) {
+			int k = e.key();
+			if (hexFocused) {
+				if (e.isSelectAll()) {
+					hexSelected = !hexText.isEmpty();
+					return true;
+				}
+				if (e.isCopy() || e.isCut()) {
+					if (!hexText.isEmpty()) minecraft.keyboardHandler.setClipboard("#" + hexText.toUpperCase());
+					if (e.isCut()) {
+						hexText = "";
+						hexSelected = false;
+					}
+					return true;
+				}
+				if (e.isPaste()) {
+					String digits = minecraft.keyboardHandler.getClipboard().replaceAll("(?i)^\\s*(#|0x)", "").replaceAll("[^0-9a-fA-F]", "").toUpperCase();
+					String base = hexSelected ? "" : hexText;
+					hexText = (base + digits).substring(0, Math.min(6, base.length() + digits.length()));
+					hexSelected = false;
+					caret = 0;
+					if (hexText.length() == 6) {
+						try {
+							setPickerColor(0xFF000000 | Integer.parseInt(hexText, 16));
+						} catch (NumberFormatException ignored) {}
+					}
+					return true;
+				}
+				if (k == GLFW.GLFW_KEY_BACKSPACE) {
+					if (hexSelected || e.hasControlDownWithQuirk()) hexText = "";
+					else if (!hexText.isEmpty()) hexText = hexText.substring(0, hexText.length() - 1);
+					hexSelected = false;
+					caret = 0;
+					return true;
+				}
+				if (k == GLFW.GLFW_KEY_LEFT || k == GLFW.GLFW_KEY_RIGHT || k == GLFW.GLFW_KEY_HOME || k == GLFW.GLFW_KEY_END) {
+					hexSelected = false;
+					return true;
+				}
+				if (k == GLFW.GLFW_KEY_ENTER || k == GLFW.GLFW_KEY_KP_ENTER || k == GLFW.GLFW_KEY_ESCAPE) {
+					hexFocused = false;
+					commitHex();
+					return true;
+				}
+				return true;
+			}
+			if (k == GLFW.GLFW_KEY_ESCAPE) {
+				closePicker();
+				return true;
+			}
+		}
 		if (dropdown != null && !dropdownClosing) {
 			int k = e.key();
 			if (k == GLFW.GLFW_KEY_ESCAPE) {
@@ -669,8 +1037,29 @@ public class InspectConfigScreen extends Screen {
 		return super.keyPressed(e);
 	}
 
+	@Override
+	public boolean charTyped(CharacterEvent e) {
+		if (pickerActive() && hexFocused) {
+			String ch = e.codepointAsString();
+			if (ch.length() == 1 && "0123456789abcdefABCDEF".contains(ch) && (hexSelected || hexText.length() < 6)) {
+				if (hexSelected) hexText = "";
+				hexSelected = false;
+				hexText += ch.toUpperCase();
+				caret = 0;
+				if (hexText.length() == 6) {
+					try {
+						setPickerColor(0xFF000000 | Integer.parseInt(hexText, 16));
+					} catch (NumberFormatException ignored) {}
+				}
+			}
+			return true;
+		}
+		return super.charTyped(e);
+	}
+
 	private void switchTab(int to) {
 		if (to == tab) return;
+		closePicker();
 		dropdown = null;
 		if (to < MENU_TAB) mainTab = to;
 		prevTab = tab;
@@ -902,6 +1291,37 @@ public class InspectConfigScreen extends Screen {
 		}
 	}
 
+	private final class ColorRow extends Row {
+		ColorRow(String label, String desc) {
+			super(label, desc);
+		}
+
+		int swatchX(int x, int w) {
+			return x + w - 2 - 38;
+		}
+
+		@Override
+		void draw(GuiGraphicsExtractor g, int x, int y, int w, int mx, int my, float a) {
+			super.draw(g, x, y, w, mx, my, a);
+			int sx = swatchX(x, w), sy = y + 4;
+			boolean open = pickerActive();
+			g.fill(sx, sy, sx + 38, sy + 10, col(open ? 0xFFFFFFFF : lerpColor(C_BLACK, 0xFF8A8A8A, hover), a));
+			g.fill(sx + 1, sy + 1, sx + 37, sy + 9, col(accent(), a));
+			g.fill(sx + 1, sy + 1, sx + 37, sy + 2, col(0x40FFFFFF, a));
+			g.fill(sx + 1, sy + 8, sx + 37, sy + 9, col(0x30000000, a));
+			String h = "#" + hex(accent());
+			g.text(font, h, sx - 5 - font.width(h), y + 5, col(hover > 0.5f ? C_TEXT : C_TEXT_DIM, a), false);
+		}
+
+		@Override
+		boolean mouseDown(double mx, int x, int w, int button) {
+			if (button != 0) return false;
+			if (pickerActive()) closePicker();
+			else openPicker();
+			return true;
+		}
+	}
+
 	private final class Button {
 		String label;
 		final Runnable action;
@@ -930,44 +1350,6 @@ public class InspectConfigScreen extends Screen {
 		}
 	}
 
-	private final class AccentRow extends Row {
-		static final int SW = 9;
-		static final int GAP = 3;
-
-		AccentRow() {
-			super("Accent", "Colour used for highlights, toggles and sliders.");
-		}
-
-		int swatchStart(int x, int w) {
-			int total = ACCENT_PRESETS.length * SW + (ACCENT_PRESETS.length - 1) * GAP;
-			return x + w - 2 - total;
-		}
-
-		@Override
-		void draw(GuiGraphicsExtractor graphics, int x, int y, int w, int mx, int my, float a) {
-			super.draw(graphics, x, y, w, mx, my, a);
-			int sx = swatchStart(x, w);
-			for (int i = 0; i < ACCENT_PRESETS.length; i++) {
-				int bx = sx + i * (SW + GAP), by = y + 4;
-				boolean sel = (cfg.menuAccent | 0xFF000000) == ACCENT_PRESETS[i];
-				boolean hov = mx >= bx && mx < bx + SW && my >= by && my < by + SW;
-				graphics.fill(bx - 1, by - 1, bx + SW + 1, by + SW + 1, col(sel ? 0xFFFFFFFF : hov ? 0xFF8A8A8A : C_BLACK, a));
-				graphics.fill(bx, by, bx + SW, by + SW, col(ACCENT_PRESETS[i], a));
-				graphics.fill(bx, by, bx + SW, by + 1, col(0x40FFFFFF, a));
-			}
-		}
-
-		@Override
-		boolean mouseDown(double mx, int x, int w, int button) {
-			if (button != 0) return false;
-			int sx = swatchStart(x, w);
-			int i = (int) Math.floor((mx - sx) / (SW + GAP));
-			if (i < 0 || i >= ACCENT_PRESETS.length) return false;
-			if (mx - sx - i * (SW + GAP) >= SW) return false;
-			cfg.menuAccent = ACCENT_PRESETS[i];
-			return true;
-		}
-	}
 
 	private int accent() {
 		return cfg.menuAccent | 0xFF000000;
@@ -979,30 +1361,6 @@ public class InspectConfigScreen extends Screen {
 		return 0xFF000000 | (r << 16) | (gg << 8) | b;
 	}
 
-	private static float hueOf(int c) {
-		float r = ((c >> 16) & 0xFF) / 255f, g = ((c >> 8) & 0xFF) / 255f, b = (c & 0xFF) / 255f;
-		float max = Math.max(r, Math.max(g, b)), min = Math.min(r, Math.min(g, b)), d = max - min;
-		if (d < 1.0E-4f) return 0;
-		float h;
-		if (max == r) h = ((g - b) / d) % 6;
-		else if (max == g) h = (b - r) / d + 2;
-		else h = (r - g) / d + 4;
-		h *= 60;
-		return h < 0 ? h + 360 : h;
-	}
-
-	private static int fromHue(float h) {
-		float s = 0.68f, v = 0.90f;
-		float c = v * s, x = c * (1 - Math.abs((h / 60f) % 2 - 1)), m = v - c;
-		float r, g, b;
-		if (h < 60) { r = c; g = x; b = 0; }
-		else if (h < 120) { r = x; g = c; b = 0; }
-		else if (h < 180) { r = 0; g = c; b = x; }
-		else if (h < 240) { r = 0; g = x; b = c; }
-		else if (h < 300) { r = x; g = 0; b = c; }
-		else { r = c; g = 0; b = x; }
-		return 0xFF000000 | (Math.round((r + m) * 255) << 16) | (Math.round((g + m) * 255) << 8) | Math.round((b + m) * 255);
-	}
 
 	private static void chevron(GuiGraphicsExtractor g, int x, int y, boolean up, int c) {
 		for (int row = 0; row < 3; row++) {
