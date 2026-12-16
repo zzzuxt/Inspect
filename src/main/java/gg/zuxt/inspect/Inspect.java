@@ -5,6 +5,7 @@ import gg.zuxt.inspect.command.InspectCommand;
 import gg.zuxt.inspect.config.InspectConfig;
 import gg.zuxt.inspect.config.InspectConfigScreen;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
@@ -29,6 +30,7 @@ public class Inspect implements ClientModInitializer {
 	public void onInitializeClient() {
 		InspectConfig.load();
 		InspectCommand.register();
+		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> InspectConfig.save());
 
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 			InspectController.clientTick(mc);

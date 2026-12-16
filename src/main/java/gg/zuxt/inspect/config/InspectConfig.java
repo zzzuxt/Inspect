@@ -40,7 +40,7 @@ public final class InspectConfig {
 	public boolean idleSway = true;
 	public boolean lowerOffhand = true;
 
-	public int menuAccent = 0xFFF29E51;
+	public int menuAccent = 0xFFF48D31;
 	public float menuOpacity = 0.95f;
 	public float menuDim = 0.25f;
 	public float menuAnimSpeed = 1.0f;
@@ -105,6 +105,10 @@ public final class InspectConfig {
 				config = GSON.fromJson(r, InspectConfig.class);
 			} catch (IOException | JsonParseException e) {
 				Inspect.LOGGER.warn("Could not read {}, using defaults", FILE_NAME, e);
+				try {
+					Files.copy(path, path.resolveSibling(FILE_NAME + ".broken"), StandardCopyOption.REPLACE_EXISTING);
+				} catch (IOException ignored) {
+				}
 			}
 		}
 
@@ -172,7 +176,7 @@ public final class InspectConfig {
 		rareChance = clamp(rareChance, 0.0f, 1.0f, 0.05f);
 		easeOut = clamp(easeOut, 0.05f, 0.6f, 0.16f);
 		if (armMode == null) armMode = ArmMode.INSPECT;
-		distance = clamp(distance, 0.0f, 0.25f, 0.08f);
+		distance = clamp(distance, 0.0f, 0.50f, 0.20f);
 		menuAccent |= 0xFF000000;
 		menuOpacity = clamp(menuOpacity, 0.4f, 1.0f, 0.94f);
 		menuDim = clamp(menuDim, 0.0f, 0.8f, 0.30f);

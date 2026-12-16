@@ -9,8 +9,10 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import org.jspecify.annotations.NonNull;
 import org.lwjgl.glfw.GLFW;
@@ -37,7 +39,7 @@ public class InspectConfigScreen extends Screen {
 	private static final int C_KNOB_LO = 0xFF6E6E6E;
 
 	private static final int PANEL_W = 236;
-	private static final int HEADER_H = 18;
+	private static final int HEADER_H = 22;
 	private static final int TABS_H = 16;
 	private static final int FOOTER_H_FULL = 46;
 	private static final int FOOTER_H_SMALL = 22;
@@ -45,6 +47,10 @@ public class InspectConfigScreen extends Screen {
 	private static final int MENU_TAB = 3;
 	private static final int ROW_H = 18;
 	private static final int SECTION_H = 14;
+
+	private static final Identifier LOGO = Inspect.id("logo.png");
+	private static final Identifier LOGO_SHADOW = Inspect.id("logo_shadow.png");
+	private static final int LOGO_SIZE = 16;
 
 	private static final String[] TAB_NAMES = {"General", "Behaviour", "Items"};
 
@@ -215,6 +221,7 @@ public class InspectConfigScreen extends Screen {
 		if (!closing) {
 			closing = true;
 			close = 0;
+			InspectConfig.save();
 		}
 	}
 
@@ -324,8 +331,9 @@ public class InspectConfigScreen extends Screen {
 		int x1 = px + 2, y1 = py + 2, x2 = px + PANEL_W - 2, y2 = py + HEADER_H;
 		graphics.fill(x1, y1, x2, y2, col(C_HEADER, a * cfg.menuOpacity));
 		graphics.fill(x1, y2, x2, y2 + 1, col(C_BLACK, a));
-		graphics.text(font, "\uD83D\uDDE1", px + 6, py + 6, col(accent(), a), cfg.menuTextShadow);
-		int titleX = px + 8 + font.width("\uD83D\uDDE1");
+		graphics.blit(RenderPipelines.GUI_TEXTURED, cfg.menuTextShadow ? LOGO_SHADOW : LOGO, px + 4, py + 2, 0.0f, 0.0f, LOGO_SIZE, LOGO_SIZE, LOGO_SIZE, LOGO_SIZE, col(0xFFFFFFFF, a));
+
+		int titleX = px + 4 + LOGO_SIZE + 3;
 		graphics.text(font, "Inspect", titleX, py + 6, col(C_TEXT, a), cfg.menuTextShadow);
 		graphics.text(font, modVersion, titleX + font.width("Inspect") + 4, py + 6, col(C_TEXT_FAINT, a), false);
 
