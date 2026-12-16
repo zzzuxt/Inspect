@@ -1,6 +1,7 @@
 package gg.zuxt.inspect;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import gg.zuxt.inspect.command.InspectCommand;
 import gg.zuxt.inspect.config.InspectConfig;
 import gg.zuxt.inspect.config.InspectConfigScreen;
 import net.fabricmc.api.ClientModInitializer;
@@ -27,6 +28,7 @@ public class Inspect implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		InspectConfig.load();
+		InspectCommand.register();
 
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 			InspectController.clientTick(mc);
