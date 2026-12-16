@@ -1,12 +1,10 @@
 <div align="center">
 
-# Inspect Fabric Mod
+![Inspect Logo](https://cdn.modrinth.com/data/cached_images/62163056548c85a580a589a43def2ee23b2a90df.png)
 
-![Inspect Logo](https://i.ibb.co/LX2g4d02/inspect-icon.png)
+Inspect, a client-side Fabric mod for Minecraft 26.2, that adds the ability to inspect your held item like in Counter-Strike or VALORANT.
 
-Client-side Fabric mod for Minecraft 26.2, that adds the ability to inspect your held item like in Counter-Strike or VALORANT.
-
-[![Download on Modrinth](https://raw.githubusercontent.com/intergrav/devins-badges/c7fd18efdadd1c3f12ae56b49afd834640d2d797/assets/cozy/available/modrinth_vector.svg)](https://modrinth.com/mod/inspectanimations)
+[![Download on Modrinth](https://raw.githubusercontent.com/intergrav/devins-badges/c7fd18efdadd1c3f12ae56b49afd834640d2d797/assets/cozy/available/modrinth_vector.svg)](https://modrinth.com/mod/inspectanimation)
 [![Requires Fabric API](https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3/assets/cozy/requires/fabric-api_vector.svg)](https://modrinth.com/mod/fabric-api)
 [![View on GitHub](https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3/assets/cozy/social/github-plural_vector.svg)](https://github.com/zzzuxt/Inspect/)
 
