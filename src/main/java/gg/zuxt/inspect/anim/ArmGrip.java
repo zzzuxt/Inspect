@@ -24,7 +24,9 @@ public enum ArmGrip {
 	BLOCK(0.560f, -0.645f, -0.720f, 0f, 0f, 0f, 1f, 0, 0, 0, 0, 0, 0),
 	NONE(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0);
 
-	public static final float FIST_X = 0.7206f, FIST_Y = -0.4886f, FIST_Z = -1.0243f;
+	public static final float FIST_X = 0.6826f;
+	public static final float FIST_Y = -0.4886f;
+	public static final float FIST_Z = -1.0243f;
 
 	public final float gx, gy, gz;
 	public final float qx, qy, qz, qw;
@@ -49,6 +51,13 @@ public enum ArmGrip {
 	public String label() {
 		String n = name();
 		return n.charAt(0) + n.substring(1).toLowerCase();
+	}
+
+	public float armRoll() {
+		return switch (this) {
+			case BLADE, MACE, TOOL, ROD, SPEAR, CONSUMABLE -> 90.0f;
+			default -> 0.0f;
+		};
 	}
 
 	public static ArmGrip of(ItemStack stack) {

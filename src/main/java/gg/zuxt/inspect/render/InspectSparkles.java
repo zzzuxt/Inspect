@@ -101,21 +101,21 @@ public final class InspectSparkles {
 		}
 	}
 
-	private static void star(GuiGraphicsExtractor g, int x, int y, int arm, int c) {
-		g.fill(x, y, x + 1, y + 1, c);
+	private static void star(GuiGraphicsExtractor graphics, int x, int y, int arm, int c) {
+		graphics.fill(x, y, x + 1, y + 1, c);
 		if (arm <= 0) return;
 
-		g.fill(x - arm, y, x, y + 1, c);
-		g.fill(x + 1, y, x + 1 + arm, y + 1, c);
-		g.fill(x, y - arm, x + 1, y, c);
-		g.fill(x, y + 1, x + 1, y + 1 + arm, c);
+		graphics.fill(x - arm, y, x, y + 1, c);
+		graphics.fill(x + 1, y, x + 1 + arm, y + 1, c);
+		graphics.fill(x, y - arm, x + 1, y, c);
+		graphics.fill(x, y + 1, x + 1, y + 1 + arm, c);
 
 		if (arm >= 3) {
 			int d = (c & 0xFFFFFF) | (((c >>> 24) / 2) << 24);
-			g.fill(x - 1, y - 1, x, y, d);
-			g.fill(x + 1, y - 1, x + 2, y, d);
-			g.fill(x - 1, y + 1, x, y + 2, d);
-			g.fill(x + 1, y + 1, x + 2, y + 2, d);
+			graphics.fill(x - 1, y - 1, x, y, d);
+			graphics.fill(x + 1, y - 1, x + 2, y, d);
+			graphics.fill(x - 1, y + 1, x, y + 2, d);
+			graphics.fill(x + 1, y + 1, x + 2, y + 2, d);
 		}
 	}
 }

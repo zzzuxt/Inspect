@@ -32,6 +32,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ItemInHandRendererMixin {
 	@Unique private static final float HAND_X = 0.56f, HAND_Y = -0.52f, HAND_Z = -0.72f;
 	@Unique private static final float ARM_SCALE = 0.92f;
+	@Unique private static final float ARM_AXIS_X = 0.369f, ARM_AXIS_Y = 0.541f, ARM_AXIS_Z = -0.756f;
 	@Unique private static final float SPARKLE_X = 0.63f, SPARKLE_Y = -0.32f, SPARKLE_Z = -0.65f;
 	@Unique private static final float SHOULDER_X = 0.479f, SHOULDER_Y = -0.844f, SHOULDER_Z = -0.528f;
 	@Unique private static final float SHOULDER_ANCHOR = 0.7f;
@@ -79,11 +80,14 @@ public abstract class ItemInHandRendererMixin {
 
 		ArmGrip grip = itemStack.isEmpty() ? ArmGrip.NONE : ArmGrip.of(itemStack);
 		Pose wiggle = InspectController.wiggle();
-		if (!itemStack.isEmpty() && !wiggle.isIdentity()) {
+		float spin = InspectController.itemSpin();
+		boolean spinning = Math.abs(Pose.wrap(spin)) > 0.01f;
+		if (!itemStack.isEmpty() && (spinning || !wiggle.isIdentity())) {
 			float gx = grip == ArmGrip.NONE ? side * HAND_X : side * grip.gx;
 			float gy = (grip == ArmGrip.NONE ? HAND_Y : grip.gy) - 0.6f * inverseArmHeight;
 			float gz = grip == ArmGrip.NONE ? HAND_Z : grip.gz;
 			poseStack.translate(gx, gy, gz);
+			if (spinning) poseStack.mulPose(Axis.XP.rotationDegrees(spin));
 			poseStack.mulPose(Axis.YP.rotationDegrees(side * wiggle.ry()));
 			poseStack.mulPose(Axis.XP.rotationDegrees(wiggle.rx()));
 			poseStack.mulPose(Axis.ZP.rotationDegrees(side * wiggle.rz()));
@@ -127,6 +131,9 @@ public abstract class ItemInHandRendererMixin {
 		poseStack.mulPose(Axis.YP.rotationDegrees(side * grip.ory));
 		poseStack.mulPose(Axis.XP.rotationDegrees(grip.orx));
 		poseStack.mulPose(Axis.ZP.rotationDegrees(side * grip.orz));
+		if (grip.armRoll() != 0) {
+			poseStack.mulPose(new Quaternionf().rotationAxis((float) Math.toRadians(side * grip.armRoll()), side * ARM_AXIS_X, ARM_AXIS_Y, ARM_AXIS_Z));
+		}
 		poseStack.scale(ARM_SCALE, ARM_SCALE, ARM_SCALE);
 		poseStack.translate(-side * ArmGrip.FIST_X, -ArmGrip.FIST_Y, -ArmGrip.FIST_Z);
 		Matrix4f full = new Matrix4f(poseStack.last().pose());

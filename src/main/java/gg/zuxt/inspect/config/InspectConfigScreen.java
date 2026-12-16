@@ -68,6 +68,13 @@ public class InspectConfigScreen extends Screen {
 	private long lastNanos;
 	private float dt;
 	private float resetConfirm;
+
+	private static final int DD_ITEM_H = 13;
+	private Cycle<?> dropdown;
+	private boolean dropdownClosing;
+	private float dropdownAnim;
+	private int ddHover = -1;
+	private int ddX, ddY, ddW, ddH;
 	private int mainTab;
 
 	private int px, py, ph, cx, cy, cw, ch, footY;
@@ -269,6 +276,7 @@ public class InspectConfigScreen extends Screen {
 		drawTabs(graphics, mouseX, mouseY, a);
 		drawContent(graphics, mouseX, mouseY, a);
 		drawFooter(graphics, mouseX, mouseY, a);
+		drawDropdown(graphics, mouseX, mouseY, a);
 
 		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 	}
@@ -401,7 +409,8 @@ public class InspectConfigScreen extends Screen {
 		int slideX = Math.round((1 - te) * 8 * Integer.signum(tab - prevTab));
 		if (cfg.menuReduceMotion) slideX = 0;
 
-		boolean mouseIn = !closing && mx >= cx && mx < cx + cw && my >= cy && my < cy + ch;
+		for (Row r : tabs.get(tab)) if (r instanceof Cycle<?> c) c.drawn = false;
+		boolean mouseIn = dropdown == null && !closing && mx >= cx && mx < cx + cw && my >= cy && my < cy + ch;
 		hoveredRow = null;
 
 		g.enableScissor(cx - 3, cy, cx + cw + 3, cy + ch);
@@ -425,6 +434,78 @@ public class InspectConfigScreen extends Screen {
 			g.fill(px + PANEL_W - 5, cy, px + PANEL_W - 3, cy + ch, col(0xFF141414, a));
 			g.fill(px + PANEL_W - 5, barY, px + PANEL_W - 3, barY + barH, col(0xFF555555, a));
 		}
+	}
+
+	private void openDropdown(Cycle<?> c) {
+		dropdown = c;
+		dropdownClosing = false;
+		dropdownAnim = 0;
+		ddHover = c.selectedIndex();
+		layoutDropdown();
+	}
+
+	private void closeDropdown() {
+		if (dropdown != null) dropdownClosing = true;
+	}
+
+	private void layoutDropdown() {
+		Cycle<?> c = dropdown;
+		int widest = 0;
+		for (int i = 0; i < c.count(); i++) widest = Math.max(widest, font.width(c.nameAt(i)));
+		ddW = widest + 22;
+		ddH = c.count() * DD_ITEM_H + 2;
+		ddX = c.valueRight + 2 - ddW;
+		ddY = c.rowY + ROW_H - 1;
+		if (ddY + ddH > py + ph - 4) ddY = c.rowY + 1 - ddH;
+	}
+
+	private boolean overDropdown(double mx, double my) {
+		return dropdown != null && !dropdownClosing && mx >= ddX && mx < ddX + ddW && my >= ddY && my < ddY + ddH;
+	}
+
+	private int dropdownIndexAt(double mx, double my) {
+		if (!overDropdown(mx, my)) return -1;
+		int i = (int) ((my - ddY - 1) / DD_ITEM_H);
+		return i >= 0 && i < dropdown.count() ? i : -1;
+	}
+
+	private void drawDropdown(GuiGraphicsExtractor g, int mx, int my, float a) {
+		if (dropdown == null) return;
+		if (!dropdown.drawn || dropdown.rowY + ROW_H <= cy || dropdown.rowY >= cy + ch) closeDropdown();
+		dropdownAnim = dropdownClosing ? Math.max(0, dropdownAnim - dt / 0.10f) : Math.min(1, dropdownAnim + dt / 0.14f);
+		if (dropdownClosing && dropdownAnim <= 0) {
+			dropdown = null;
+			return;
+		}
+		layoutDropdown();
+		float e = easeOutCubic(dropdownAnim);
+		float o = a * e;
+		boolean up = ddY < dropdown.rowY;
+		int visible = Math.max(1, Math.round(ddH * e));
+		int slide = Math.round((1 - e) * 4) * (up ? 1 : -1);
+		int top = up ? ddY + ddH - visible : ddY;
+
+		int hoverIdx = dropdownIndexAt(mx, my);
+		if (hoverIdx >= 0) ddHover = hoverIdx;
+
+		g.enableScissor(ddX - 1, top - 1, ddX + ddW + 3, top + visible + 3);
+		int y0 = ddY + slide;
+		g.fill(ddX + 2, y0 + 2, ddX + ddW + 2, y0 + ddH + 2, col(0x66000000, o));
+		g.fill(ddX, y0, ddX + ddW, y0 + ddH, col(C_BLACK, o));
+		g.fill(ddX + 1, y0 + 1, ddX + ddW - 1, y0 + ddH - 1, col(0xFF222222, o));
+		g.fill(ddX + 1, y0 + 1, ddX + ddW - 1, y0 + 2, col(C_BEVEL_HI, o));
+		int sel = dropdown.selectedIndex();
+		for (int i = 0; i < dropdown.count(); i++) {
+			int iy = y0 + 1 + i * DD_ITEM_H;
+			if (i == ddHover) {
+				g.fill(ddX + 1, iy, ddX + ddW - 1, iy + DD_ITEM_H, col(0x1CFFFFFF, o));
+				g.fill(ddX + 1, iy, ddX + 2, iy + DD_ITEM_H, col(accent(), o));
+			}
+			if (i == sel) g.fill(ddX + 6, iy + 5, ddX + 9, iy + 8, col(accent(), o));
+			int tc = i == sel ? accent() : i == ddHover ? C_TEXT : C_TEXT_DIM;
+			g.text(font, dropdown.nameAt(i), ddX + 13, iy + 3, col(tc, o), i == sel || i == ddHover);
+		}
+		g.disableScissor();
 	}
 
 	private void drawFooter(GuiGraphicsExtractor g, int mx, int my, float a) {
@@ -467,6 +548,17 @@ public class InspectConfigScreen extends Screen {
 		if (closing) return true;
 		double mx = event.x(), my = event.y();
 		int button = event.button();
+
+		if (dropdown != null && !dropdownClosing) {
+			int idx = dropdownIndexAt(mx, my);
+			if (idx >= 0 && button == 0) {
+				dropdown.select(idx);
+				click();
+			}
+			if (overDropdown(mx, my) && idx < 0) return true;
+			closeDropdown();
+			return true;
+		}
 
 		if (button == 0 && overGear(mx, my)) {
 			switchTab(tab == MENU_TAB ? mainTab : MENU_TAB);
@@ -536,12 +628,31 @@ public class InspectConfigScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double mx, double my, double h, double v) {
+		closeDropdown();
 		scrollTarget -= (float) v * ROW_H * 1.5f;
 		return true;
 	}
 
 	@Override
 	public boolean keyPressed(KeyEvent e) {
+		if (dropdown != null && !dropdownClosing) {
+			int k = e.key();
+			if (k == GLFW.GLFW_KEY_ESCAPE) {
+				closeDropdown();
+				return true;
+			}
+			if (k == GLFW.GLFW_KEY_DOWN || k == GLFW.GLFW_KEY_UP) {
+				int n = dropdown.count();
+				ddHover = ((ddHover < 0 ? dropdown.selectedIndex() : ddHover) + (k == GLFW.GLFW_KEY_DOWN ? 1 : n - 1)) % n;
+				return true;
+			}
+			if (k == GLFW.GLFW_KEY_ENTER || k == GLFW.GLFW_KEY_KP_ENTER || k == GLFW.GLFW_KEY_SPACE) {
+				dropdown.select(ddHover);
+				click();
+				closeDropdown();
+				return true;
+			}
+		}
 		if (hoveredRow instanceof Slider s && (e.key() == GLFW.GLFW_KEY_LEFT || e.key() == GLFW.GLFW_KEY_RIGHT)) {
 			s.nudge(e.key() == GLFW.GLFW_KEY_RIGHT ? 1 : -1);
 			return true;
@@ -555,6 +666,7 @@ public class InspectConfigScreen extends Screen {
 
 	private void switchTab(int to) {
 		if (to == tab) return;
+		dropdown = null;
 		if (to < MENU_TAB) mainTab = to;
 		prevTab = tab;
 		tab = to;
@@ -728,6 +840,8 @@ public class InspectConfigScreen extends Screen {
 		final Supplier<T> get;
 		final Consumer<T> set;
 		final Function<T, String> name;
+		int rowY, valueRight;
+		boolean drawn;
 
 		Cycle(String label, String desc, T[] values, Supplier<T> get, Consumer<T> set, Function<T, String> name) {
 			super(label, desc);
@@ -740,27 +854,46 @@ public class InspectConfigScreen extends Screen {
 		@Override
 		void draw(GuiGraphicsExtractor g, int x, int y, int w, int mx, int my, float a) {
 			super.draw(g, x, y, w, mx, my, a);
+			rowY = y;
+			valueRight = x + w - 2;
+			drawn = true;
+			boolean open = dropdown == this && !dropdownClosing;
 			String v = name.apply(get.get());
-			int right = x + w - 2;
-			int arrowC = col(lerpColor(C_TEXT_FAINT, accent(), hover), a);
-			g.text(font, "→", right - font.width("→"), y + 5, arrowC, false);
-			int vx = right - font.width("→") - 4 - font.width(v);
-			g.text(font, v, vx, y + 5, col(C_TEXT, a), true);
-			g.text(font, "←", vx - 4 - font.width("←"), y + 5, arrowC, false);
+			int chevronX = valueRight - 5;
+			int c = col(lerpColor(C_TEXT_FAINT, accent(), open ? 1 : hover), a);
+			chevron(g, chevronX, y + 8, open, c);
+			g.text(font, v, chevronX - 5 - font.width(v), y + 5, col(C_TEXT, a), true);
 		}
 
 		@Override
 		boolean mouseDown(double mx, int x, int w, int button) {
-			if (button != 0 && button != 1) return false;
-			int i = indexOf(get.get());
-			int n = values.length;
-			set.accept(values[(i + (button == 0 ? 1 : n - 1)) % n]);
+			if (button == 1) {
+				int n = values.length;
+				set.accept(values[(selectedIndex() + n - 1) % n]);
+				return true;
+			}
+			if (button != 0) return false;
+			if (dropdown == this && !dropdownClosing) closeDropdown();
+			else openDropdown(this);
 			return true;
 		}
 
-		int indexOf(T v) {
+		int count() {
+			return values.length;
+		}
+
+		String nameAt(int i) {
+			return name.apply(values[i]);
+		}
+
+		int selectedIndex() {
+			T v = get.get();
 			for (int i = 0; i < values.length; i++) if (values[i] == v) return i;
 			return 0;
+		}
+
+		void select(int i) {
+			if (i >= 0 && i < values.length) set.accept(values[i]);
 		}
 	}
 
@@ -864,6 +997,13 @@ public class InspectConfigScreen extends Screen {
 		else if (h < 300) { r = x; g = 0; b = c; }
 		else { r = c; g = 0; b = x; }
 		return 0xFF000000 | (Math.round((r + m) * 255) << 16) | (Math.round((g + m) * 255) << 8) | Math.round((b + m) * 255);
+	}
+
+	private static void chevron(GuiGraphicsExtractor g, int x, int y, boolean up, int c) {
+		for (int row = 0; row < 3; row++) {
+			int ry = up ? y + 2 - row : y + row;
+			g.fill(x + row, ry - 1, x + 5 - row, ry, c);
+		}
 	}
 
 	private static void knob(GuiGraphicsExtractor g, int x, int y, int w, int h, int c, float a) {

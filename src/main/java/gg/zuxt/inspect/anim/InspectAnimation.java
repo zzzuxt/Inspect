@@ -30,7 +30,7 @@ public final class InspectAnimation {
 
 	private enum Kind {HOLD, VIA, END}
 
-	private record Beat(Kind kind, float move, float hold, Pose pose) {}
+	private record Beat(Kind kind, float move, float hold, Pose pose, float spin) {}
 
 	private final String id;
 	private final List<Beat> beats;
@@ -40,6 +40,7 @@ public final class InspectAnimation {
 
 	private float cachedDuration = Float.NaN;
 	private float cachedReach = Float.NaN;
+	private float[][] spinEvents = new float[0][];
 	private float reach;
 	private static volatile float globalReach = 0.08f;
 
@@ -82,6 +83,22 @@ public final class InspectAnimation {
 		return Math.min(1.0f, seconds / total);
 	}
 
+	public float sampleSpin(float u) {
+		if (keyTime == null) build(1.0f);
+		float sec = Math.max(0, Math.min(1, u)) * total;
+		float deg = 0;
+		for (float[] ev : spinEvents) {
+			if (sec >= ev[1]) {
+				deg += ev[2];
+			} else if (sec > ev[0]) {
+				float k = (sec - ev[0]) / (ev[1] - ev[0]);
+				k = k < 0.5f ? 4 * k * k * k : 1 - (float) Math.pow(-2 * k + 2, 3) / 2;
+				deg += ev[2] * k;
+			}
+		}
+		return deg;
+	}
+
 	public Pose sample(float u) {
 		if (keyTime == null) build(1.0f);
 		float sec = Math.max(0, Math.min(1, u)) * total;
@@ -122,6 +139,7 @@ public final class InspectAnimation {
 		List<float[]> vels = new ArrayList<>();
 		List<Boolean> isVia = new ArrayList<>();
 		List<Boolean> moves = new ArrayList<>();
+		List<float[]> spins = new ArrayList<>();
 
 		float t = 0;
 		times.add(0f);
@@ -188,7 +206,12 @@ public final class InspectAnimation {
 			}
 
 			Pose bp = poseOf(i);
+			float moveStart = t;
 			t += stretch(b.move, b.kind == Kind.VIA) * (i == 0 ? launchScale : 1.0f);
+			if (b.spin != 0) {
+				float spinEnd = t + (b.kind == Kind.HOLD && b.hold > 0 ? b.hold * HOLD_SCALE * durationMul : 0);
+				spins.add(new float[]{moveStart, spinEnd, b.spin});
+			}
 			times.add(t);
 			poses.add(bp);
 			moves.add(true);
@@ -240,6 +263,7 @@ public final class InspectAnimation {
 			}
 		}
 		total = keyTime[n - 1];
+		spinEvents = spins.toArray(new float[0][]);
 	}
 
 	private Pose poseOf(int i) {
@@ -294,17 +318,22 @@ public final class InspectAnimation {
 		}
 
 		public Builder hold(float move, float hold, float x, float y, float z, float rx, float ry, float rz) {
-			beats.add(new Beat(Kind.HOLD, move, hold, new Pose(x, y, z, rx, ry, rz)));
+			beats.add(new Beat(Kind.HOLD, move, hold, new Pose(x, y, z, rx, ry, rz), 0));
+			return this;
+		}
+
+		public Builder twirl(float move, float hold, float x, float y, float z, float rx, float ry, float rz, float degrees) {
+			beats.add(new Beat(Kind.HOLD, move, hold, new Pose(x, y, z, rx, ry, rz), degrees));
 			return this;
 		}
 
 		public Builder via(float move, float x, float y, float z, float rx, float ry, float rz) {
-			beats.add(new Beat(Kind.VIA, move, 0, new Pose(x, y, z, rx, ry, rz)));
+			beats.add(new Beat(Kind.VIA, move, 0, new Pose(x, y, z, rx, ry, rz), 0));
 			return this;
 		}
 
 		public InspectAnimation end(float move) {
-			beats.add(new Beat(Kind.END, move, 0, Pose.IDENTITY));
+			beats.add(new Beat(Kind.END, move, 0, Pose.IDENTITY, 0));
 			if (beats.size() < 2) throw new IllegalStateException("Animation " + id + " needs at least one beat");
 			return new InspectAnimation(this);
 		}

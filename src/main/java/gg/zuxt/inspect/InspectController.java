@@ -58,6 +58,8 @@ public final class InspectController {
 	private static boolean blending;
 
 	private static Pose current = Pose.IDENTITY;
+	private static float spin;
+	private static float spinFrom;
 	private static final float[] pivot = new float[3];
 	private static final float[] pivotFrom = new float[3];
 	private static float weight;
@@ -82,6 +84,10 @@ public final class InspectController {
 
 	public static Pose pose() {
 		return current;
+	}
+
+	public static float itemSpin() {
+		return spin;
 	}
 
 	public static Pose wiggle() {
@@ -203,12 +209,14 @@ public final class InspectController {
 		if (blending) {
 			outgoing = null;
 			outgoingStatic = current;
+			spinFrom = spin;
 		} else if (active != null) {
 			outgoing = active;
 			outgoingStatic = null;
 		} else {
 			outgoing = null;
 			outgoingStatic = Pose.IDENTITY;
+			spinFrom = 0;
 		}
 
 		System.arraycopy(pivot, 0, pivotFrom, 0, 3);
@@ -225,6 +233,8 @@ public final class InspectController {
 		blending = false;
 
 		current = Pose.IDENTITY;
+		spin = 0;
+		spinFrom = 0;
 		pivot[0] = pivot[1] = pivot[2] = 0;
 		weight = 0;
 		armShown = 0;
@@ -269,6 +279,7 @@ public final class InspectController {
 				outgoing.time += animDt;
 				if (outgoing.finished(cfg)) {
 					outgoingStatic = outgoing.pose(cfg);
+					spinFrom = outgoing.anim.sampleSpin(1.0f);
 					outgoing = null;
 				}
 			}
@@ -286,14 +297,18 @@ public final class InspectController {
 
 		if (blending) {
 			Pose from = outgoing != null ? outgoing.pose(cfg) : outgoingStatic;
+			float sFrom = outgoing != null ? outgoing.anim.sampleSpin(outgoing.anim.normalized(outgoing.time, cfg.duration)) : spinFrom;
+			float sTo = active != null ? active.anim.sampleSpin(active.anim.normalized(active.time, cfg.duration)) : 0;
 			float k = blendTime / blendDuration;
 			k = blendEase == Ease.OUT ? easeOutCubic(k) : easeInOutSine(k);
 			current = Pose.blend(from, target, k);
+			spin = sFrom + Pose.wrap(sTo - sFrom) * k;
 			pivot[0] = pivotFrom[0] + (tpx - pivotFrom[0]) * k;
 			pivot[1] = pivotFrom[1] + (tpy - pivotFrom[1]) * k;
 			pivot[2] = pivotFrom[2] + (tpz - pivotFrom[2]) * k;
 		} else {
 			current = target;
+			spin = active != null ? active.anim.sampleSpin(active.anim.normalized(active.time, cfg.duration)) : 0;
 			pivot[0] = tpx;
 			pivot[1] = tpy;
 			pivot[2] = tpz;
