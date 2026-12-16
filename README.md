@@ -2,7 +2,7 @@
 
 # Inspect Fabric Mod
 
-![Inspect Logo](https://i.ibb.co/LX2g4d02/inspect-icon.png)
+![Inspect Logo](https://cdn.modrinth.com/data/cached_images/62163056548c85a580a589a43def2ee23b2a90df.png)
 
 Client-side Fabric mod for Minecraft 26.2, that adds the ability to inspect your held item like in Counter-Strike or VALORANT.
 
