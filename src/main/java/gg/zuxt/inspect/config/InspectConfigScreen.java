@@ -331,25 +331,25 @@ public class InspectConfigScreen extends Screen {
 		int x1 = px + 2, y1 = py + 2, x2 = px + PANEL_W - 2, y2 = py + HEADER_H;
 		graphics.fill(x1, y1, x2, y2, col(C_HEADER, a * cfg.menuOpacity));
 		graphics.fill(x1, y2, x2, y2 + 1, col(C_BLACK, a));
-		graphics.blit(RenderPipelines.GUI_TEXTURED, cfg.menuTextShadow ? LOGO_SHADOW : LOGO, px + 4, py + 2, 0.0f, 0.0f, LOGO_SIZE, LOGO_SIZE, LOGO_SIZE, LOGO_SIZE, col(0xFFFFFFFF, a));
+		graphics.blit(RenderPipelines.GUI_TEXTURED, cfg.menuTextShadow ? LOGO_SHADOW : LOGO, px + 4, py + 4, 0.0f, 0.0f, LOGO_SIZE, LOGO_SIZE, LOGO_SIZE, LOGO_SIZE, col(0xFFFFFFFF, a));
 
-		int titleX = px + 4 + LOGO_SIZE + 3;
-		graphics.text(font, "Inspect", titleX, py + 6, col(C_TEXT, a), cfg.menuTextShadow);
-		graphics.text(font, modVersion, titleX + font.width("Inspect") + 4, py + 6, col(C_TEXT_FAINT, a), false);
+		int titleX = px + 4 + LOGO_SIZE + 6;
+		graphics.text(font, "Inspect", titleX, py + 8, col(C_TEXT, a), cfg.menuTextShadow);
+		graphics.text(font, modVersion, titleX + font.width("Inspect") + 4, py + 8, col(C_TEXT_FAINT, a), false);
 
 		String key = Inspect.INSPECT_KEY != null ? Inspect.INSPECT_KEY.getTranslatedKeyMessage().getString() : "?";
 		String hint = "Keybind [" + key + "]";
-		graphics.text(font, hint, gearX() - 6 - font.width(hint), py + 6, col(C_TEXT_FAINT, a), false);
+		//graphics.text(font, hint, gearX() - 6 - font.width(hint) - 2, py + 8, col(C_TEXT_FAINT, a), false);
 
 		drawGear(graphics, mx, my, a);
 	}
 
 	private int gearX() {
-		return px + PANEL_W - 3 - GEAR;
+		return px + PANEL_W - 3 - GEAR - 2;
 	}
 
 	private int gearY() {
-		return py + 3;
+		return py + 5;
 	}
 
 	private boolean overGear(double mx, double my) {
