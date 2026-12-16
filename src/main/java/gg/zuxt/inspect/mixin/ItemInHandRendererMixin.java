@@ -4,7 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import gg.zuxt.inspect.InspectController;
 import gg.zuxt.inspect.render.InspectSparkles;
-import gg.zuxt.inspect.anim.ArmGrip;
+import gg.zuxt.inspect.anim.ArmPosition;
 import gg.zuxt.inspect.anim.Pose;
 import gg.zuxt.inspect.config.InspectConfig;
 import net.minecraft.client.Minecraft;
@@ -79,7 +79,7 @@ public abstract class ItemInHandRendererMixin {
 
 		Matrix4f inspected = new Matrix4f(poseStack.last().pose());
 
-		ArmGrip grip = itemStack.isEmpty() ? ArmGrip.NONE : ArmGrip.of(itemStack);
+		ArmPosition grip = itemStack.isEmpty() ? ArmPosition.NONE : ArmPosition.of(itemStack);
 		Pose wiggle = InspectController.wiggle();
 		float spin = InspectController.itemSpin();
 		boolean spinning = Math.abs(Pose.wrap(spin)) > 0.01f;
@@ -93,9 +93,9 @@ public abstract class ItemInHandRendererMixin {
 		}
 
 		if (!itemStack.isEmpty() && (spinning || !wiggle.isIdentity())) {
-			float gx = grip == ArmGrip.NONE ? side * HAND_X : side * grip.gx;
-			float gy = (grip == ArmGrip.NONE ? HAND_Y : grip.gy) - 0.6f * inverseArmHeight;
-			float gz = grip == ArmGrip.NONE ? HAND_Z : grip.gz;
+			float gx = grip == ArmPosition.NONE ? side * HAND_X : side * grip.gx;
+			float gy = (grip == ArmPosition.NONE ? HAND_Y : grip.gy) - 0.6f * inverseArmHeight;
+			float gz = grip == ArmPosition.NONE ? HAND_Z : grip.gz;
 			poseStack.translate(gx, gy, gz);
 			if (spinning) {
 				switch (InspectController.itemSpinAxis()) {
@@ -115,7 +115,7 @@ public abstract class ItemInHandRendererMixin {
 		if (cfg.armMode == InspectConfig.ArmMode.OFF || itemStack.isEmpty()) return;
 		if (player.isInvisible() || player.isScoping()) return;
 		if (player.isUsingItem() && player.getUsedItemHand() == hand) return;
-		if (grip == ArmGrip.NONE) return;
+		if (grip == ArmPosition.NONE) return;
 
 		float lowered = 0;
 		if (cfg.armMode != InspectConfig.ArmMode.ALWAYS) {
@@ -153,7 +153,7 @@ public abstract class ItemInHandRendererMixin {
 		}
 
 		poseStack.scale(ARM_SCALE, ARM_SCALE, ARM_SCALE);
-		poseStack.translate(-side * ArmGrip.FIST_X, -ArmGrip.FIST_Y, -ArmGrip.FIST_Z);
+		poseStack.translate(-side * ArmPosition.FIST_X, -ArmPosition.FIST_Y, -ArmPosition.FIST_Z);
 		Matrix4f full = new Matrix4f(poseStack.last().pose());
 		poseStack.popPose();
 
@@ -163,9 +163,10 @@ public abstract class ItemInHandRendererMixin {
 		Matrix4f inspect = new Matrix4f(invBase).mul(inspected);
 		Matrix4f arm2cam = new Matrix4f(inspect).mul(armLocal);
 
-		Vector3f fist = arm2cam.transformPosition(side * ArmGrip.FIST_X, ArmGrip.FIST_Y, ArmGrip.FIST_Z, new Vector3f());
+		Vector3f fist = arm2cam.transformPosition(side * ArmPosition.FIST_X, ArmPosition.FIST_Y, ArmPosition.FIST_Z, new Vector3f());
 		Vector3f shoulder = arm2cam.transformPosition(side * SHOULDER_X, SHOULDER_Y, SHOULDER_Z, new Vector3f());
 		Vector3f anchor = armLocal.transformPosition(side * SHOULDER_X, SHOULDER_Y, SHOULDER_Z, new Vector3f());
+
 		Vector3f dir = new Vector3f(fist).sub(shoulder);
 		Vector3f want = new Vector3f(fist).sub(anchor);
 		Matrix4f corrected = new Matrix4f();
@@ -176,6 +177,7 @@ public abstract class ItemInHandRendererMixin {
 			Quaternionf fix = new Quaternionf().rotationTo(dir, target);
 			corrected.translate(fist).rotate(fix).translate(-fist.x, -fist.y, -fist.z);
 		}
+
 		corrected.mul(arm2cam);
 
 		poseStack.pushPose();

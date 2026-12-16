@@ -11,7 +11,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.level.EmptyBlockGetter;
 
-public enum ArmGrip {
+public enum ArmPosition {
 	BLADE(0.631f, -0.554f, -0.736f, -0.1163f, 0.0164f, -0.0450f, 0.9921f, -0.03f, -0.01f, -0.01f, -5, 15, 30),
 	MACE(0.560f, -0.744f, -0.820f, -0.1163f, 0.0164f, -0.0450f, 0.9921f, -0.03f, 0.08f, -0.01f, 5, 15, 30),
 	TOOL(0.631f, -0.602f, -0.707f, -0.1163f, 0.0164f, -0.0450f, 0.9921f, -0.03f, -0.01f, -0.01f, 5, 15, 30),
@@ -33,7 +33,7 @@ public enum ArmGrip {
 	public final float qx, qy, qz, qw;
 	public final float ox, oy, oz, orx, ory, orz;
 
-	ArmGrip(float gx, float gy, float gz, float qx, float qy, float qz, float qw, float ox, float oy, float oz, float orx, float ory, float orz) {
+	ArmPosition(float gx, float gy, float gz, float qx, float qy, float qz, float qw, float ox, float oy, float oz, float orx, float ory, float orz) {
 		this.ox = ox;
 		this.oy = oy;
 		this.oz = oz;
@@ -61,7 +61,7 @@ public enum ArmGrip {
 		};
 	}
 
-	public static ArmGrip of(ItemStack stack) {
+	public static ArmPosition of(ItemStack stack) {
 		if (stack.isEmpty()) return NONE;
 		if (stack.getItem() instanceof TridentItem) return TRIDENT;
 		if (stack.has(DataComponents.BLOCKS_ATTACKS)) return NONE;

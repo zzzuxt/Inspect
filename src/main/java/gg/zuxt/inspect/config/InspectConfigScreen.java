@@ -3,6 +3,7 @@ package gg.zuxt.inspect.config;
 import gg.zuxt.inspect.Inspect;
 import gg.zuxt.inspect.InspectController;
 import gg.zuxt.inspect.anim.ItemCategory;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
@@ -69,6 +70,8 @@ public class InspectConfigScreen extends Screen {
 	private long lastNanos;
 	private float dt;
 	private float resetConfirm;
+	private final String modVersion = FabricLoader.getInstance().getModContainer(Inspect.MOD_ID)
+			.map(m -> "v" + m.getMetadata().getVersion().getFriendlyString()).orElse("");
 
 	private static final int DD_ITEM_H = 13;
 
@@ -182,6 +185,8 @@ public class InspectConfigScreen extends Screen {
 				() -> cfg.menuSounds, v -> cfg.menuSounds = v));
 		menu.add(new Toggle("Descriptions", "Show the description strip at the bottom of the Inspect menu.",
 				() -> cfg.menuDescriptions, v -> cfg.menuDescriptions = v));
+		menu.add(new Toggle("Text Shadow", "Draws the menu's text with Minecraft's drop shadow.",
+				() -> cfg.menuTextShadow, v -> cfg.menuTextShadow = v));
 		tabs.add(menu);
 
 
@@ -319,11 +324,12 @@ public class InspectConfigScreen extends Screen {
 		int x1 = px + 2, y1 = py + 2, x2 = px + PANEL_W - 2, y2 = py + HEADER_H;
 		graphics.fill(x1, y1, x2, y2, col(C_HEADER, a * cfg.menuOpacity));
 		graphics.fill(x1, y2, x2, y2 + 1, col(C_BLACK, a));
-		graphics.fill(px + 7, py + 7, px + 11, py + 11, col(accent(), a));
+		graphics.text(font, "\uD83D\uDDE1", px + 6, py + 6, col(accent(), a), cfg.menuTextShadow);
+		int titleX = px + 8 + font.width("\uD83D\uDDE1");
+		graphics.text(font, "Inspect", titleX, py + 6, col(C_TEXT, a), cfg.menuTextShadow);
+		graphics.text(font, modVersion, titleX + font.width("Inspect") + 4, py + 6, col(C_TEXT_FAINT, a), false);
 
-		graphics.text(font, "Inspect", px + 15, py + 6, col(C_TEXT, a), true);
-
-		String key = Inspect.inspectKey != null ? Inspect.inspectKey.getTranslatedKeyMessage().getString() : "?";
+		String key = Inspect.INSPECT_KEY != null ? Inspect.INSPECT_KEY.getTranslatedKeyMessage().getString() : "?";
 		String hint = "Keybind [" + key + "]";
 		graphics.text(font, hint, gearX() - 6 - font.width(hint), py + 6, col(C_TEXT_FAINT, a), false);
 
@@ -364,7 +370,7 @@ public class InspectConfigScreen extends Screen {
 		g.fill(ox + 3, oy, ox + 5, oy + 8, c);
 		g.fill(ox, oy + 3, ox + 8, oy + 5, c);
 
-		if (gearSpin > 0.5f) {
+		{
 			g.fill(ox + 1, oy + 1, ox + 2, oy + 2, c);
 			g.fill(ox + 6, oy + 1, ox + 7, oy + 2, c);
 			g.fill(ox + 1, oy + 6, ox + 2, oy + 7, c);
@@ -377,9 +383,9 @@ public class InspectConfigScreen extends Screen {
 		int ty = py + HEADER_H + 1;
 		if (tab >= MENU_TAB) {
 			boolean hov = !closing && mx >= cx && mx < cx + 40 && my >= ty && my < ty + TABS_H;
-			g.text(font, "← Back", cx + 2, ty + 4, col(hov ? C_TEXT : C_TEXT_DIM, a), hov);
+			g.text(font, "← Back", cx + 2, ty + 4, col(hov ? C_TEXT : C_TEXT_DIM, a), hov && cfg.menuTextShadow);
 			String t = "Menu Settings";
-			g.text(font, t, cx + cw - 2 - font.width(t), ty + 4, col(C_TEXT, a), true);
+			g.text(font, t, cx + cw - 2 - font.width(t), ty + 4, col(C_TEXT, a), true && cfg.menuTextShadow);
 			float targetX = cx + cw - 4 - font.width(t);
 			float targetW = font.width(t) + 4;
 			moveUnderline(targetX, targetW);
@@ -393,7 +399,7 @@ public class InspectConfigScreen extends Screen {
 			boolean hover = !closing && mx >= sx && mx < sx + segW && my >= ty && my < ty + TABS_H;
 			int c = i == tab ? C_TEXT : hover ? 0xFFC8C8C8 : C_TEXT_DIM;
 			int tw = font.width(TAB_NAMES[i]);
-			g.text(font, TAB_NAMES[i], sx + (segW - tw) / 2, ty + 4, col(c, a), i == tab);
+			g.text(font, TAB_NAMES[i], sx + (segW - tw) / 2, ty + 4, col(c, a), i == tab && cfg.menuTextShadow);
 		}
 
 		int tw = font.width(TAB_NAMES[tab]);
@@ -515,7 +521,7 @@ public class InspectConfigScreen extends Screen {
 		int y0 = ddY + slide;
 		g.fill(ddX + 2, y0 + 2, ddX + ddW + 2, y0 + ddH + 2, col(0x66000000, o));
 		g.fill(ddX, y0, ddX + ddW, y0 + ddH, col(C_BLACK, o));
-		g.fill(ddX + 1, y0 + 1, ddX + ddW - 1, y0 + ddH - 1, col(0xFF222222, o));
+		g.fill(ddX + 1, y0 + 1, ddX + ddW - 1, y0 + ddH - 1, col(0xFF222222, o * cfg.menuOpacity));
 		g.fill(ddX + 1, y0 + 1, ddX + ddW - 1, y0 + 2, col(C_BEVEL_HI, o));
 		int sel = dropdown.selectedIndex();
 		for (int i = 0; i < dropdown.count(); i++) {
@@ -526,7 +532,7 @@ public class InspectConfigScreen extends Screen {
 			}
 			if (i == sel) g.fill(ddX + 6, iy + 5, ddX + 9, iy + 8, col(accent(), o));
 			int tc = i == sel ? accent() : i == ddHover ? C_TEXT : C_TEXT_DIM;
-			g.text(font, dropdown.nameAt(i), ddX + 13, iy + 3, col(tc, o), i == sel || i == ddHover);
+			g.text(font, dropdown.nameAt(i), ddX + 13, iy + 3, col(tc, o), (i == sel || i == ddHover) && cfg.menuTextShadow);
 		}
 		g.disableScissor();
 	}
@@ -690,12 +696,12 @@ public class InspectConfigScreen extends Screen {
 		g.fill(x2 - 2, y1 + 2, x2 - 1, y2 - 2, col(C_BEVEL_LO, fo));
 		g.fill(x1 + 2, y1 + 2, x2 - 2, y1 + 17, col(C_HEADER, fo));
 		g.fill(x1 + 2, y1 + 17, x2 - 2, y1 + 18, col(C_BLACK, o));
-		g.text(font, "Accent Colour", x1 + 7, y1 + 6, col(C_TEXT, o), true);
+		g.text(font, "Accent Colour", x1 + 7, y1 + 6, col(C_TEXT, o), true && cfg.menuTextShadow);
 
 		int bx = x2 - 4 - 12, by = y1 + 3;
 		boolean closeHov = overPickerClose(mx, my);
 		g.fill(bx, by, bx + 12, by + 12, col(C_BLACK, o));
-		g.fill(bx + 1, by + 1, bx + 11, by + 11, col(closeHov ? 0xFF383838 : 0xFF2B2B2B, o));
+		g.fill(bx + 1, by + 1, bx + 11, by + 11, col(closeHov ? 0xFF383838 : 0xFF2B2B2B, fo));
 		int xc = col(closeHov ? accent() : C_TEXT_DIM, o);
 		for (int i = 0; i < 6; i++) {
 			g.fill(bx + 3 + i, by + 3 + i, bx + 4 + i, by + 4 + i, xc);
@@ -746,7 +752,7 @@ public class InspectConfigScreen extends Screen {
 		int ex = hexX(), ey = hexY();
 		g.text(font, "#", x1 + 8, ey + 3, col(C_TEXT_DIM, o), false);
 		g.fill(ex, ey, ex + 56, ey + 13, col(hexFocused ? accent() : C_BLACK, o));
-		g.fill(ex + 1, ey + 1, ex + 55, ey + 12, col(0xFF141414, o));
+		g.fill(ex + 1, ey + 1, ex + 55, ey + 12, col(0xFF141414, fo));
 		String shown = hexText.toUpperCase();
 		if (hexFocused && hexSelected && !shown.isEmpty()) {
 			g.fill(ex + 3, ey + 2, ex + 5 + font.width(shown), ey + 11, col(accentDark(), o));
@@ -1097,7 +1103,7 @@ public class InspectConfigScreen extends Screen {
 				g.fill(x - 3, y, x + w + 3, y + ROW_H, col(0x14FFFFFF, a * hover));
 				g.fill(x - 3, y, x - 2, y + ROW_H, col(accent(), a * hover));
 			}
-			g.text(font, label, x + 2, y + 5, col(C_TEXT, a), true);
+			g.text(font, label, x + 2, y + 5, col(C_TEXT, a), true && cfg.menuTextShadow);
 		}
 
 		boolean mouseDown(double mx, int x, int w, int button) {
@@ -1191,7 +1197,7 @@ public class InspectConfigScreen extends Screen {
 
 			int tx = x + w - TRACK_W - 2, cyy = y + 9;
 			String v = fmt.apply(get.get());
-			g.text(font, v, tx - 6 - font.width(v), y + 5, col(hover > 0.5f ? C_TEXT : C_TEXT_DIM, a), true);
+			g.text(font, v, tx - 6 - font.width(v), y + 5, col(hover > 0.5f ? C_TEXT : C_TEXT_DIM, a), true && cfg.menuTextShadow);
 
 			g.fill(tx, cyy - 2, tx + TRACK_W, cyy + 2, col(C_BLACK, a));
 			g.fill(tx + 1, cyy - 1, tx + TRACK_W - 1, cyy + 1, col(C_TRACK, a));
@@ -1253,10 +1259,16 @@ public class InspectConfigScreen extends Screen {
 			drawn = true;
 			boolean open = dropdown == this && !dropdownClosing;
 			String v = name.apply(get.get());
-			int chevronX = valueRight - 5;
-			int c = col(lerpColor(C_TEXT_FAINT, accent(), open ? 1 : hover), a);
+			int chevronX = valueRight - 7;
+			int textX = chevronX - 5 - font.width(v);
+			int boxL = textX - 5, boxR = valueRight + 1, boxT = y + 2, boxB = y + 16;
+			float lit = open ? 1 : hover;
+			g.fill(boxL, boxT, boxR, boxB, col(lerpColor(0xFF4A4A4A, accent(), lit), a));
+			g.fill(boxL + 1, boxT + 1, boxR - 1, boxB - 1, col(lerpColor(0xFF161616, 0xFF202020, lit), a));
+			g.fill(boxL + 1, boxB - 2, boxR - 1, boxB - 1, col(0xFF0C0C0C, a));
+			int c = col(lerpColor(C_TEXT_FAINT, accent(), lit), a);
 			chevron(g, chevronX, y + 8, open, c);
-			g.text(font, v, chevronX - 5 - font.width(v), y + 5, col(C_TEXT, a), true);
+			g.text(font, v, textX, y + 5, col(C_TEXT, a), true && cfg.menuTextShadow);
 		}
 
 		@Override
@@ -1342,11 +1354,11 @@ public class InspectConfigScreen extends Screen {
 			boolean hov = enabled && !closing && contains(mx, my);
 			hover += ((hov ? 1 : 0) - hover) * (1 - (float) Math.exp(-dt / 0.05f));
 			g.fill(x, y, x + w, y + h, col(C_BLACK, a));
-			g.fill(x + 1, y + 1, x + w - 1, y + h - 1, col(lerpColor(0xFF2B2B2B, 0xFF363636, hover), a));
+			g.fill(x + 1, y + 1, x + w - 1, y + h - 1, col(lerpColor(0xFF2B2B2B, 0xFF363636, hover), a * cfg.menuOpacity));
 			g.fill(x + 1, y + 1, x + w - 1, y + 2, col(lerpColor(0xFF444444, 0xFF525252, hover), a));
 			g.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, col(lerpColor(0xFF1A1A1A, accent(), hover), a));
 			int tc = !enabled ? C_TEXT_FAINT : lerpColor(C_TEXT_DIM, C_TEXT, hover);
-			g.text(font, label, x + (w - font.width(label)) / 2, y + 4, col(tc, a), enabled);
+			g.text(font, label, x + (w - font.width(label)) / 2, y + 4, col(tc, a), enabled && cfg.menuTextShadow);
 		}
 	}
 
@@ -1357,7 +1369,7 @@ public class InspectConfigScreen extends Screen {
 
 	private int accentDark() {
 		int c = accent();
-		int r = ((c >> 16) & 0xFF) * 54 / 100, gg = ((c >> 8) & 0xFF) * 54 / 100, b = (c & 0xFF) * 54 / 100;
+		int r = ((c >> 16) & 0xFF) * 72 / 100, gg = ((c >> 8) & 0xFF) * 72 / 100, b = (c & 0xFF) * 72 / 100;
 		return 0xFF000000 | (r << 16) | (gg << 8) | b;
 	}
 

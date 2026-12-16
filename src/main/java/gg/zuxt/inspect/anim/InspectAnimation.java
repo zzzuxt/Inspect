@@ -88,6 +88,7 @@ public final class InspectAnimation {
 
 	public float[] sampleLift(float u) {
 		if (keyTime == null) build(1.0f);
+
 		float sec = Math.max(0, Math.min(1, u)) * total;
 		float[] out = new float[3];
 		for (float[] ev : liftEvents) {
@@ -109,6 +110,7 @@ public final class InspectAnimation {
 
 	public float sampleSpin(float u) {
 		if (keyTime == null) build(1.0f);
+
 		float sec = Math.max(0, Math.min(1, u)) * total;
 		float deg = 0;
 		for (float[] ev : spinEvents) {
@@ -125,14 +127,18 @@ public final class InspectAnimation {
 
 	public Pose sample(float u) {
 		if (keyTime == null) build(1.0f);
+
 		float sec = Math.max(0, Math.min(1, u)) * total;
 		int n = keyTime.length;
 		if (sec <= 0) return keyPose[0];
 		if (sec >= keyTime[n - 1]) return keyPose[n - 1];
+
 		int i = 0;
 		while (i < n - 2 && sec > keyTime[i + 1]) i++;
+
 		float h = keyTime[i + 1] - keyTime[i];
 		if (h <= 0) return keyPose[i + 1];
+
 		float s = (sec - keyTime[i]) / h;
 		if (segmentIsMove[i]) s = s * (1 + SNAP * (1 - s));
 
@@ -144,8 +150,7 @@ public final class InspectAnimation {
 		float[] out = new float[6];
 
 		for (int c = 0; c < 6; c++) {
-			out[c] = h00 * keyPose[i].get(c) + h10 * h * keyVel[i][c]
-					+ h01 * keyPose[i + 1].get(c) + h11 * h * keyVel[i + 1][c];
+			out[c] = h00 * keyPose[i].get(c) + h10 * h * keyVel[i][c] + h01 * keyPose[i + 1].get(c) + h11 * h * keyVel[i + 1][c];
 		}
 
 		return Pose.fromArray(out);
@@ -180,11 +185,13 @@ public final class InspectAnimation {
 				float lim = c < 3 ? WINDUP_MAX_POS : WINDUP_MAX_ANGLE;
 				wind[c] = Math.max(-lim, Math.min(lim, -first.get(c) * WINDUP_FRACTION));
 			}
+
 			wind[1] -= WINDUP_DIP;
 			wind[3] += windRx;
 			wind[4] += windRy;
 			wind[5] += windRz;
 			t += windTime;
+
 			times.add(t);
 			poses.add(Pose.fromArray(wind));
 			vels.add(new float[6]);
@@ -195,39 +202,45 @@ public final class InspectAnimation {
 		for (int i = 0; i < beats.size(); i++) {
 			Beat b = beats.get(i);
 			if (b.kind == Kind.END) {
-				Pose from = poses.get(poses.size() - 1);
+				Pose from = poses.getLast();
 				float[] over = new float[6];
 				for (int c = 0; c < 6; c++) {
 					float lim = c < 3 ? SETTLE_MAX_POS : SETTLE_MAX_ANGLE;
 					over[c] = Math.max(-lim, Math.min(lim, (b.pose.get(c) - from.get(c)) * SETTLE_FRACTION));
 				}
+
 				over[1] -= SETTLE_WEIGHT;
 				float[] back = new float[6];
 				for (int c = 0; c < 6; c++) back[c] = -over[c] * SETTLE_REBOUND;
+
 				t += stretch(b.move, false);
 				times.add(t);
 				poses.add(b.pose.add(Pose.fromArray(over)));
 				vels.add(new float[6]);
 				isVia.add(false);
 				moves.add(true);
+
 				t += SETTLE_OUT;
 				times.add(t);
 				poses.add(b.pose.add(Pose.fromArray(back)));
 				vels.add(new float[6]);
 				isVia.add(false);
 				moves.add(false);
+
 				t += SETTLE_BACK;
 				times.add(t);
 				poses.add(b.pose.add(Pose.fromArray(over).scale(SETTLE_SECOND)));
 				vels.add(new float[6]);
 				isVia.add(false);
 				moves.add(false);
+
 				t += SETTLE_REST_TIME;
 				times.add(t);
 				poses.add(b.pose);
 				vels.add(new float[6]);
 				isVia.add(false);
 				moves.add(false);
+
 				continue;
 			}
 
@@ -287,6 +300,7 @@ public final class InspectAnimation {
 		keyPose = poses.toArray(new Pose[0]);
 		keyVel = vels.toArray(new float[0][]);
 		segmentIsMove = new boolean[n - 1];
+
 		for (int i = 0; i < n; i++) keyTime[i] = times.get(i);
 		for (int i = 0; i < n - 1; i++) segmentIsMove[i] = moves.get(i);
 		for (int i = 1; i < n - 1; i++) {
@@ -296,6 +310,7 @@ public final class InspectAnimation {
 				keyVel[i][c] = (keyPose[i + 1].get(c) - keyPose[i - 1].get(c)) / dt;
 			}
 		}
+
 		total = keyTime[n - 1];
 		spinEvents = spins.toArray(new float[0][]);
 		liftEvents = lifts.toArray(new float[0][]);
@@ -304,6 +319,7 @@ public final class InspectAnimation {
 	private Pose poseOf(int i) {
 		Beat b = beats.get(i);
 		if (b.kind == Kind.END) return b.pose;
+
 		Pose p = b.pose;
 		float z = p.z() > 0 ? p.z() * REACH_TOWARD_SCALE : p.z();
 		return new Pose(p.x() * REACH_X_SCALE, p.y() * REACH_Y_SCALE, z - reach, p.rx(), p.ry(), p.rz());
@@ -369,13 +385,13 @@ public final class InspectAnimation {
 		}
 
 		public Builder lift(float x, float y, float z) {
-			Beat last = beats.get(beats.size() - 1);
+			Beat last = beats.getLast();
 			beats.set(beats.size() - 1, new Beat(last.kind, last.move, last.hold, last.pose, last.spin, new float[]{x, y, z}, last.spinTime));
 			return this;
 		}
 
 		public Builder spinLength(float seconds) {
-			Beat last = beats.get(beats.size() - 1);
+			Beat last = beats.getLast();
 			beats.set(beats.size() - 1, new Beat(last.kind, last.move, last.hold, last.pose, last.spin, last.lift, seconds));
 			return this;
 		}

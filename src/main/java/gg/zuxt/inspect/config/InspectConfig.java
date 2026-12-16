@@ -19,18 +19,9 @@ import java.util.Map;
 
 public final class InspectConfig {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-	private static final String FILE_NAME = "inspect_cfg.json";
+	private static final String FOLDER = "inspect";
+	private static final String FILE_NAME = "config.json";
 	private static InspectConfig instance;
-
-	public enum ArmMode {
-		OFF("Off"), INSPECT("While Inspecting"), ALWAYS("Always");
-
-		public final String label;
-
-		ArmMode(String label) {
-			this.label = label;
-		}
-	}
 
 	public boolean enabled = true;
 	public float speed = 1.0f;
@@ -50,16 +41,6 @@ public final class InspectConfig {
 	public boolean idleSway = true;
 	public boolean lowerOffhand = true;
 
-	public enum MenuPosition {
-		LEFT("Left"), CENTER("Centre"), RIGHT("Right");
-
-		public final String label;
-
-		MenuPosition(String label) {
-			this.label = label;
-		}
-	}
-
 	public int menuAccent = 0xFFE3B341;
 	public float menuOpacity = 0.94f;
 	public float menuDim = 0.30f;
@@ -67,10 +48,29 @@ public final class InspectConfig {
 	public boolean menuReduceMotion = false;
 	public boolean menuSounds = true;
 	public boolean menuDescriptions = true;
+	public boolean menuTextShadow = true;
 	public MenuPosition menuPosition = MenuPosition.LEFT;
 
 	public Map<String, Boolean> categories = defaultCategories();
 
+	public enum MenuPosition {
+		LEFT("Left"), CENTER("Centre"), RIGHT("Right");
+
+		public final String label;
+		MenuPosition(String label) {
+			this.label = label;
+		}
+	}
+
+	public enum ArmMode {
+		OFF("Off"), INSPECT("While Inspecting"), ALWAYS("Always");
+
+		public final String label;
+
+		ArmMode(String label) {
+			this.label = label;
+		}
+	}
 
 	private static Map<String, Boolean> defaultCategories() {
 		Map<String, Boolean> map = new LinkedHashMap<>();
@@ -95,7 +95,7 @@ public final class InspectConfig {
 	}
 
 	private static Path path() {
-		return FabricLoader.getInstance().getConfigDir().resolve(FILE_NAME);
+		return FabricLoader.getInstance().getConfigDir().resolve(FOLDER).resolve(FILE_NAME);
 	}
 
 	public static void load() {
@@ -163,6 +163,7 @@ public final class InspectConfig {
 		menuReduceMotion = config.menuReduceMotion;
 		menuSounds = config.menuSounds;
 		menuDescriptions = config.menuDescriptions;
+		menuTextShadow = config.menuTextShadow;
 		menuPosition = config.menuPosition;
 	}
 

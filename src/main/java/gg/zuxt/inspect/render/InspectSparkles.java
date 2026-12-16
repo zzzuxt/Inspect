@@ -10,11 +10,9 @@ import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
 public final class InspectSparkles {
-	private InspectSparkles() {}
-
 	private static final int COUNT = 9;
-	private static final float SPREAD_X = 64.0f;
-	private static final float SPREAD_Y = 64.0f;
+	private static final float SPREAD_X = 75.0f;
+	private static final float SPREAD_Y = 75.0f;
 	private static final float SPAWN_WINDOW = 0.75f;
 	private static final int[] COLORS = {0xFFFFFFFF, 0xFFFFF6C8, 0xFFFFE27A, 0xFFFFFFFF, 0xFFFFD34D};
 
@@ -28,6 +26,8 @@ public final class InspectSparkles {
 	private static float anchorX, anchorY;
 	private static boolean anchorValid;
 	private static long anchorTime;
+
+	private InspectSparkles() {}
 
 	public static void burst() {
 		sparkles.clear();
@@ -94,6 +94,7 @@ public final class InspectSparkles {
 			int arm = Math.round(s.size * bell);
 			int alpha = Math.round(255 * (float) Math.sqrt(bell));
 			if (alpha <= 4) continue;
+
 			int c = (alpha << 24) | (s.color & 0xFFFFFF);
 			int x = Math.round(cx + s.dx);
 			int y = Math.round(cy + s.dy - s.drift * t);

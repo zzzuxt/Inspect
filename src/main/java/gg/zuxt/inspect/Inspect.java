@@ -16,24 +16,23 @@ public class Inspect implements ClientModInitializer {
 	public static final String MOD_ID = "inspect";
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
-	public static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(id("main"));
-	public static KeyMapping inspectKey;
-	public static KeyMapping settingsKey;
+	public static final KeyMapping.Category KEY_CATEGORY = KeyMapping.Category.register(id("main"));
+
+	public static KeyMapping INSPECT_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.inspect.inspect",
+			InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Y, KEY_CATEGORY));
+
+	public static KeyMapping SETTINGS_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.inspect.settings",
+			InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_CONTROL, KEY_CATEGORY));
 
 	@Override
 	public void onInitializeClient() {
 		InspectConfig.load();
 
-		inspectKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.inspect.inspect",
-				InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Y, CATEGORY));
-		settingsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.inspect.settings",
-				InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_CONTROL, CATEGORY));
-
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 			InspectController.clientTick(mc);
 
-			while (inspectKey.consumeClick()) InspectController.onInspectPressed(mc);
-			while (settingsKey.consumeClick()) if (mc.gui.screen() == null) mc.gui.setScreen(new InspectConfigScreen(null));
+			while (INSPECT_KEY.consumeClick()) InspectController.onInspectPressed(mc);
+			while (SETTINGS_KEY.consumeClick()) if (mc.gui.screen() == null) mc.gui.setScreen(new InspectConfigScreen(null));
 		});
 	}
 
