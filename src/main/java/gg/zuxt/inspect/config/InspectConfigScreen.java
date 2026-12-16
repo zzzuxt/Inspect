@@ -32,7 +32,7 @@ public class InspectConfigScreen extends Screen {
 	private static final int C_TEXT = 0xFFE4E4E4;
 	private static final int C_TEXT_DIM = 0xFF9C9C9C;
 	private static final int C_TEXT_FAINT = 0xFF626262;
-	private static final int DEFAULT_ACCENT = 0xFFE3B341;
+	private static final int DEFAULT_ACCENT = 0xFFF48D31;
 	private static final int C_TRACK = 0xFF2E2E2E;
 	private static final int C_KNOB = 0xFFC4C4C4;
 	private static final int C_KNOB_HI = 0xFFF0F0F0;
