@@ -174,7 +174,7 @@ public class InspectConfigScreen extends Screen {
 		menu.add(new Section("Display"));
 		menu.add(new Cycle<>("Menu Position", "Which side of the screen the Inspect menu appears on.",
 				InspectConfig.MenuPosition.values(), () -> cfg.menuPosition, v -> cfg.menuPosition = v, m -> m.label));
-		menu.add(new ColorRow("Accent Color", "Colour used for highlights, toggles and sliders. Click the swatch to open the colour picker."));
+		menu.add(new ColorRow("Accent Color", "Color used for menu highlights, toggles and sliders."));
 		menu.add(new Slider("Panel Opacity", "The opacity of the Inspect menu's background panel.",
 				0.4f, 1.0f, 0.01f, () -> cfg.menuOpacity, v -> cfg.menuOpacity = v, v -> Math.round(v * 100) + "%"));
 		menu.add(new Slider("Background Dim", "How much the screen is darkened behind the Inspect menu.",
