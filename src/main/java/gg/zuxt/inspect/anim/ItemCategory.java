@@ -15,7 +15,7 @@ public enum ItemCategory {
 	BOW("bow", "Bow", Animations.BOW, Animations.BOW_RARE),
 	CROSSBOW("crossbow", "Crossbow", Animations.CROSSBOW, Animations.CROSSBOW_RARE),
 	TOOL("tool", "Tools", Animations.TOOL, Animations.TOOL_RARE),
-	CONSUMABLE("consumable", "Food & Potions", Animations.CONSUMABLE, Animations.CONSUMABLE_RARE),
+	CONSUMABLE("consumable", "Consumables", Animations.CONSUMABLE, Animations.CONSUMABLE_RARE),
 	BLOCK("block", "Blocks", Animations.BLOCK, Animations.BLOCK_RARE),
 	SHIELD("shield", "Shield", Animations.SHIELD, Animations.SHIELD_RARE),
 	HAND("hand", "Empty Hand", Animations.HAND, Animations.HAND_RARE);

@@ -43,7 +43,7 @@ public class InspectConfigScreen extends Screen {
 	private static final int TABS_H = 16;
 	private static final int FOOTER_H_FULL = 46;
 	private static final int FOOTER_H_SMALL = 22;
-	private static final int GEAR = 12;
+	private static final int GEAR = 14;
 	private static final int MENU_TAB = 3;
 	private static final int ROW_H = 18;
 	private static final int SECTION_H = 14;
@@ -345,11 +345,11 @@ public class InspectConfigScreen extends Screen {
 	}
 
 	private int gearX() {
-		return px + PANEL_W - 4 - GEAR;
+		return px + PANEL_W - 3 - GEAR;
 	}
 
 	private int gearY() {
-		return py + 4;
+		return py + 3;
 	}
 
 	private boolean overGear(double mx, double my) {
@@ -372,18 +372,18 @@ public class InspectConfigScreen extends Screen {
 		g.fill(x + 1, y + GEAR - 2, x + GEAR - 1, y + GEAR - 1, col(lerpColor(0xFF1A1A1A, accent(), Math.max(gearHover, gearSpin)), a));
 
 		int c = col(lerpColor(C_TEXT_DIM, accent(), Math.max(gearSpin, gearHover * 0.6f)), a);
-		int ox = x + 2, oy = y + 2;
+		int ox = x + 3, oy = y + 3;
 		g.fill(ox + 2, oy + 1, ox + 6, oy + 7, c);
 		g.fill(ox + 1, oy + 2, ox + 7, oy + 6, c);
 		g.fill(ox + 3, oy, ox + 5, oy + 8, c);
 		g.fill(ox, oy + 3, ox + 8, oy + 5, c);
 
-		{
-			g.fill(ox + 1, oy + 1, ox + 2, oy + 2, c);
-			g.fill(ox + 6, oy + 1, ox + 7, oy + 2, c);
-			g.fill(ox + 1, oy + 6, ox + 2, oy + 7, c);
-			g.fill(ox + 6, oy + 6, ox + 7, oy + 7, c);
-		}
+
+		g.fill(ox + 1, oy + 1, ox + 2, oy + 2, c);
+		g.fill(ox + 6, oy + 1, ox + 7, oy + 2, c);
+		g.fill(ox + 1, oy + 6, ox + 2, oy + 7, c);
+		g.fill(ox + 6, oy + 6, ox + 7, oy + 7, c);
+
 		g.fill(ox + 3, oy + 3, ox + 5, oy + 5, col(lerpColor(0xFF2B2B2B, 0xFF383838, Math.max(gearHover, gearSpin)), a));
 	}
 
