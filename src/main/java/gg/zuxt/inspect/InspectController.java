@@ -270,7 +270,7 @@ public final class InspectController {
 		if (mc.isPaused()) dt = 0;
 
 		InspectConfig cfg = InspectConfig.get();
-		InspectAnimation.setReach(cfg.reach);
+		InspectAnimation.setDistance(cfg.distance);
 		float animDt = dt * cfg.speed;
 
 		if (active != null) {

@@ -24,14 +24,14 @@ public final class InspectConfig {
 	private static InspectConfig instance;
 
 	public boolean enabled = true;
-	public float speed = 1.0f;
+	public float speed = 1.2f;
 	public float duration = 1.0f;
 	public float easeIn = 0.25f;
 	public boolean rareEnabled = true;
 	public float rareChance = 0.05f;
 	public boolean rareSparkle = true;
 	public ArmMode armMode = ArmMode.INSPECT;
-	public float reach = 0.10f;
+	public float distance = 0.20f;
 
 	public boolean repeat = false;
 	public boolean restartOnPress = true;
@@ -41,9 +41,9 @@ public final class InspectConfig {
 	public boolean idleSway = true;
 	public boolean lowerOffhand = true;
 
-	public int menuAccent = 0xFFE3B341;
-	public float menuOpacity = 0.94f;
-	public float menuDim = 0.30f;
+	public int menuAccent = 0xFFF29E51;
+	public float menuOpacity = 0.95f;
+	public float menuDim = 0.25f;
 	public float menuAnimSpeed = 1.0f;
 	public boolean menuReduceMotion = false;
 	public boolean menuSounds = true;
@@ -143,7 +143,7 @@ public final class InspectConfig {
 		rareChance = config.rareChance;
 		rareSparkle = config.rareSparkle;
 		armMode = config.armMode;
-		reach = config.reach;
+		distance = config.distance;
 		repeat = config.repeat;
 		restartOnPress = config.restartOnPress;
 		allowWhileDigging = config.allowWhileDigging;
@@ -174,7 +174,7 @@ public final class InspectConfig {
 		rareChance = clamp(rareChance, 0.0f, 1.0f, 0.05f);
 		interruptFade = clamp(interruptFade, 0.05f, 0.6f, 0.16f);
 		if (armMode == null) armMode = ArmMode.INSPECT;
-		reach = clamp(reach, 0.0f, 0.25f, 0.08f);
+		distance = clamp(distance, 0.0f, 0.25f, 0.08f);
 		menuAccent |= 0xFF000000;
 		menuOpacity = clamp(menuOpacity, 0.4f, 1.0f, 0.94f);
 		menuDim = clamp(menuDim, 0.0f, 0.8f, 0.30f);

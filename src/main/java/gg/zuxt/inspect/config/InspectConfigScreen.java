@@ -132,7 +132,7 @@ public class InspectConfigScreen extends Screen {
 		general.add(new Cycle<>("Show Arm", "Renders your arm holding the item in first person.",
 				InspectConfig.ArmMode.values(), () -> cfg.armMode, v -> cfg.armMode = v, m -> m.label));
 		general.add(new Slider("Distance", "How far in front of the player the item is held while inspecting.",
-				0.0f, 0.50f, 0.005f, () -> cfg.reach, v -> cfg.reach = v, v -> String.format("%.3f", v)));
+				0.0f, 0.50f, 0.005f, () -> cfg.distance, v -> cfg.distance = v, v -> String.format("%.3f", v)));
 		tabs.add(general);
 
 		List<Row> behaviour = new ArrayList<>();
@@ -1369,7 +1369,7 @@ public class InspectConfigScreen extends Screen {
 
 	private int accentDark() {
 		int c = accent();
-		int r = ((c >> 16) & 0xFF) * 72 / 100, gg = ((c >> 8) & 0xFF) * 72 / 100, b = (c & 0xFF) * 72 / 100;
+		int r = ((c >> 16) & 0xFF) * 85 / 100, gg = ((c >> 8) & 0xFF) * 85 / 100, b = (c & 0xFF) * 85 / 100;
 		return 0xFF000000 | (r << 16) | (gg << 8) | b;
 	}
 

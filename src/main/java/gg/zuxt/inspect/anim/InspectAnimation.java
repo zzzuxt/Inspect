@@ -24,9 +24,9 @@ public final class InspectAnimation {
 	private static final float WINDUP_MAX_ANGLE = 6.5f;
 	private static final float WINDUP_DIP = 0.010f;
 	private static final float WINDUP_TIME = 0.18f;
-	private static final float REACH_TOWARD_SCALE = 0.3f;
-	private static final float REACH_X_SCALE = 0.8f;
-	private static final float REACH_Y_SCALE = 0.85f;
+	private static final float DISTANCE_TOWARD_SCALE = 0.3f;
+	private static final float DISTANCE_X_SCALE = 0.8f;
+	private static final float DISTANCE_Y_SCALE = 0.85f;
 
 	private enum Kind {HOLD, VIA, END}
 
@@ -40,14 +40,14 @@ public final class InspectAnimation {
 	private final float windRx, windRy, windRz, windTime, launchScale;
 
 	private float cachedDuration = Float.NaN;
-	private float cachedReach = Float.NaN;
+	private float cachedDistance = Float.NaN;
 	private float[][] spinEvents = new float[0][];
 	private float[][] liftEvents = new float[0][];
-	private float reach;
-	private static volatile float globalReach = 0.08f;
+	private float distance;
+	private static volatile float globalDistance = 0.08f;
 
-	public static void setReach(float value) {
-		globalReach = value;
+	public static void setDistance(float value) {
+		globalDistance = value;
 	}
 
 	private float[] keyTime;
@@ -157,11 +157,11 @@ public final class InspectAnimation {
 	}
 
 	private void build(float durationMul) {
-		float reachNow = globalReach;
-		if (durationMul == cachedDuration && reachNow == cachedReach) return;
+		float distanceNow = globalDistance;
+		if (durationMul == cachedDuration && distanceNow == cachedDistance) return;
 		cachedDuration = durationMul;
-		cachedReach = reachNow;
-		reach = reachNow;
+		cachedDistance = distanceNow;
+		distance = distanceNow;
 
 		List<Float> times = new ArrayList<>();
 		List<Pose> poses = new ArrayList<>();
@@ -321,8 +321,8 @@ public final class InspectAnimation {
 		if (b.kind == Kind.END) return b.pose;
 
 		Pose p = b.pose;
-		float z = p.z() > 0 ? p.z() * REACH_TOWARD_SCALE : p.z();
-		return new Pose(p.x() * REACH_X_SCALE, p.y() * REACH_Y_SCALE, z - reach, p.rx(), p.ry(), p.rz());
+		float z = p.z() > 0 ? p.z() * DISTANCE_TOWARD_SCALE : p.z();
+		return new Pose(p.x() * DISTANCE_X_SCALE, p.y() * DISTANCE_Y_SCALE, z - distance, p.rx(), p.ry(), p.rz());
 	}
 
 	private static float stretch(float move, boolean via) {

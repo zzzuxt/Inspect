@@ -16,7 +16,7 @@
 			"gg.zuxt.inspect.Inspect"
 		],
 		"modmenu": [
-			"gg.zuxt.inspect.config.compat.ModMenuIntegration"
+			"gg.zuxt.inspect.config.impl.ModMenuImpl"
 		]
 	},
 	"mixins": [
