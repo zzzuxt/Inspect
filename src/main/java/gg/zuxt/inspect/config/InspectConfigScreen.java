@@ -146,13 +146,13 @@ public class InspectConfigScreen extends Screen {
 
 		behaviour.add(new Section("Interrupts"));
 		behaviour.add(new Toggle("Swing Cancel", "Attacking cancels the current animation.",
-				() -> cfg.swingInterrupts, v -> cfg.swingInterrupts = v));
+				() -> cfg.swingCancel, v -> cfg.swingCancel = v));
 
 		behaviour.add(new Section("Misc"));
 		behaviour.add(new Toggle("Lower Off Hand", "Lowers the off hand item down while inspecting the main hand.",
 				() -> cfg.lowerOffhand, v -> cfg.lowerOffhand = v));
 		behaviour.add(new Slider("Ease Out", "How quickly an interrupted inspect smoothly fades out.",
-				0.05f, 0.6f, 0.01f, () -> cfg.interruptFade, v -> cfg.interruptFade = v, v -> String.format("%.2fs", v)));
+				0.05f, 0.6f, 0.01f, () -> cfg.easeOut, v -> cfg.easeOut = v, v -> String.format("%.2fs", v)));
 		tabs.add(behaviour);
 
 		List<Row> items = new ArrayList<>();

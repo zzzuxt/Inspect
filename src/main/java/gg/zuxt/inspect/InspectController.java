@@ -149,7 +149,6 @@ public final class InspectController {
 	private static boolean canStart(Minecraft mc, LocalPlayer player, InspectConfig cfg) {
 		if (player.isSpectator() || player.isScoping()) return false;
 		if (player.isUsingItem()) return false;
-		if (!cfg.allowWhileDigging && mc.gameMode != null && mc.gameMode.isDestroying()) return false;
 		return true;
 	}
 
@@ -161,7 +160,7 @@ public final class InspectController {
 			return;
 		}
 		if (!cfg.enabled) {
-			if (isVisible()) interrupt(cfg.interruptFade);
+			if (isVisible()) interrupt(cfg.easeOut);
 			pendingPreview = false;
 			return;
 		}
@@ -176,7 +175,7 @@ public final class InspectController {
 		boolean changed = slot != lastSlot || !ItemStack.isSameItem(stack, lastStack);
 		lastSlot = slot;
 		lastStack = stack.copy();
-		if (changed && isVisible()) interrupt(cfg.interruptFade * 0.75f);
+		if (changed && isVisible()) interrupt(cfg.easeOut * 0.75f);
 
 		boolean digging = mc.gameMode != null && mc.gameMode.isDestroying();
 
@@ -186,13 +185,11 @@ public final class InspectController {
 
 		if (active != null) {
 			if (player.isUsingItem()) {
-				interrupt(cfg.interruptFade);
-			} else if (digging && !cfg.allowWhileDigging) {
-				interrupt(cfg.interruptFade);
-			} else if (swingStarted && cfg.swingInterrupts && !(digging && cfg.allowWhileDigging)) {
-				interrupt(cfg.interruptFade);
+				interrupt(cfg.easeOut);
+			} else if (swingStarted && cfg.swingCancel) {
+				interrupt(cfg.easeOut);
 			} else if (player.isScoping() || player.isSpectator()) {
-				interrupt(cfg.interruptFade);
+				interrupt(cfg.easeOut);
 			}
 		}
 	}
@@ -337,7 +334,7 @@ public final class InspectController {
 		}
 
 		float wTarget = active != null ? 1.0f : 0.0f;
-		float tau = active != null ? Math.max(0.05f, cfg.easeIn * 0.5f) : Math.max(0.04f, cfg.interruptFade * 0.45f);
+		float tau = active != null ? Math.max(0.05f, cfg.easeIn * 0.5f) : Math.max(0.04f, cfg.easeOut * 0.45f);
 		weight += (wTarget - weight) * (1.0f - (float) Math.exp(-dt / tau));
 		if (Math.abs(weight - wTarget) < 0.001f) weight = wTarget;
 

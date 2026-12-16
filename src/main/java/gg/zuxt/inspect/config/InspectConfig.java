@@ -26,7 +26,7 @@ public final class InspectConfig {
 	public boolean enabled = true;
 	public float speed = 1.2f;
 	public float duration = 1.0f;
-	public float easeIn = 0.25f;
+	public float easeIn = 0.20f;
 	public boolean rareEnabled = true;
 	public float rareChance = 0.05f;
 	public boolean rareSparkle = true;
@@ -35,9 +35,8 @@ public final class InspectConfig {
 
 	public boolean repeat = false;
 	public boolean restartOnPress = true;
-	public boolean allowWhileDigging = false;
-	public boolean swingInterrupts = true;
-	public float interruptFade = 0.16f;
+	public boolean swingCancel = true;
+	public float easeOut = 0.20f;
 	public boolean idleSway = true;
 	public boolean lowerOffhand = true;
 
@@ -146,9 +145,8 @@ public final class InspectConfig {
 		distance = config.distance;
 		repeat = config.repeat;
 		restartOnPress = config.restartOnPress;
-		allowWhileDigging = config.allowWhileDigging;
-		swingInterrupts = config.swingInterrupts;
-		interruptFade = config.interruptFade;
+		swingCancel = config.swingCancel;
+		easeOut = config.easeOut;
 		idleSway = config.idleSway;
 		lowerOffhand = config.lowerOffhand;
 		categories = defaultCategories();
@@ -172,7 +170,7 @@ public final class InspectConfig {
 		duration = clamp(duration, 0.5f, 3.0f, 1.0f);
 		easeIn = clamp(easeIn, 0.05f, 0.8f, 0.25f);
 		rareChance = clamp(rareChance, 0.0f, 1.0f, 0.05f);
-		interruptFade = clamp(interruptFade, 0.05f, 0.6f, 0.16f);
+		easeOut = clamp(easeOut, 0.05f, 0.6f, 0.16f);
 		if (armMode == null) armMode = ArmMode.INSPECT;
 		distance = clamp(distance, 0.0f, 0.25f, 0.08f);
 		menuAccent |= 0xFF000000;
