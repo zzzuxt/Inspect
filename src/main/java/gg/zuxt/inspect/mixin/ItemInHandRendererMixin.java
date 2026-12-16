@@ -76,6 +76,7 @@ public abstract class ItemInHandRendererMixin {
 			poseStack.mulPose(Axis.ZP.rotationDegrees(side * p.rz()));
 			poseStack.translate(-px, -py, -pz);
 		}
+
 		Matrix4f inspected = new Matrix4f(poseStack.last().pose());
 
 		ArmGrip grip = itemStack.isEmpty() ? ArmGrip.NONE : ArmGrip.of(itemStack);
@@ -131,22 +132,22 @@ public abstract class ItemInHandRendererMixin {
 		poseStack.mulPose(Axis.YP.rotationDegrees(side * grip.ory));
 		poseStack.mulPose(Axis.XP.rotationDegrees(grip.orx));
 		poseStack.mulPose(Axis.ZP.rotationDegrees(side * grip.orz));
+
 		if (grip.armRoll() != 0) {
 			poseStack.mulPose(new Quaternionf().rotationAxis((float) Math.toRadians(side * grip.armRoll()), side * ARM_AXIS_X, ARM_AXIS_Y, ARM_AXIS_Z));
 		}
+
 		poseStack.scale(ARM_SCALE, ARM_SCALE, ARM_SCALE);
 		poseStack.translate(-side * ArmGrip.FIST_X, -ArmGrip.FIST_Y, -ArmGrip.FIST_Z);
 		Matrix4f full = new Matrix4f(poseStack.last().pose());
 		poseStack.popPose();
 
-		// arm chain relative to the camera, without the item's wiggle
 		Matrix4f invCurrent = new Matrix4f(current).invert();
 		Matrix4f armLocal = new Matrix4f(invCurrent).mul(full);
 		Matrix4f invBase = new Matrix4f(base).invert();
 		Matrix4f inspect = new Matrix4f(invBase).mul(inspected);
 		Matrix4f arm2cam = new Matrix4f(inspect).mul(armLocal);
 
-		// keep the fist on the grip, but aim the forearm back towards the resting shoulder
 		Vector3f fist = arm2cam.transformPosition(side * ArmGrip.FIST_X, ArmGrip.FIST_Y, ArmGrip.FIST_Z, new Vector3f());
 		Vector3f shoulder = arm2cam.transformPosition(side * SHOULDER_X, SHOULDER_Y, SHOULDER_Z, new Vector3f());
 		Vector3f anchor = armLocal.transformPosition(side * SHOULDER_X, SHOULDER_Y, SHOULDER_Z, new Vector3f());
