@@ -13,10 +13,10 @@ Client-side Fabric mod for Minecraft 26.2, that adds the ability to inspect your
 </div>
 
 ## Default Keybinds:
-- **`Y`** — Inspect the currently held item,
-- **`Right Alt`** — Open the Inspect setting menu.
+- **`Y`** - Inspect the currently held item,
+- **`Right Alt`** - Open the Inspect setting menu.
 
-Each type of item category has its own normal and rare inspect animations: global, melee (swords/axes/mace), spears & trident,
-bows & crossbows, tools, food & potions, blocks, shields and the empty hand.
+Each type of item category has its own normal and rare inspect animations. These include: Global, Melee (swords/axes/mace), Spears, Trident,
+Bow, Crossbow, Tools (pickaxe/shovel/hoe/etc), Consumables (food & potions), Blocks, Shield and Empty Hand.
 
 Inspect can be customized, with the config saving in the `.minecraft\config\inspect` folder as `config.json`.
