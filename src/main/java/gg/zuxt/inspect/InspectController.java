@@ -60,6 +60,7 @@ public final class InspectController {
 	private static Pose current = Pose.IDENTITY;
 	private static float spin;
 	private static float spinFrom;
+	private static int spinAxis;
 	private static float[] lift = new float[3];
 	private static float[] liftFrom = new float[3];
 	private static final float[] pivot = new float[3];
@@ -90,6 +91,10 @@ public final class InspectController {
 
 	public static float itemSpin() {
 		return spin;
+	}
+
+	public static int itemSpinAxis() {
+		return spinAxis;
 	}
 
 	public static float[] itemLift() {
@@ -302,6 +307,8 @@ public final class InspectController {
 		}
 
 		Pose target = active != null ? active.pose(cfg) : Pose.IDENTITY;
+		if (active != null) spinAxis = active.anim.spinAxis;
+		else if (outgoing != null) spinAxis = outgoing.anim.spinAxis;
 		float tpx = active != null ? active.anim.pivotX : (blending ? pivotFrom[0] : pivot[0]);
 		float tpy = active != null ? active.anim.pivotY : (blending ? pivotFrom[1] : pivot[1]);
 		float tpz = active != null ? active.anim.pivotZ : (blending ? pivotFrom[2] : pivot[2]);

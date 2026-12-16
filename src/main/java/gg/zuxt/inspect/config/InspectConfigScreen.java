@@ -36,7 +36,7 @@ public class InspectConfigScreen extends Screen {
 
 	private static final int PANEL_W = 236;
 	private static final int HEADER_H = 18;
-	private static final int TABS_H = 15;
+	private static final int TABS_H = 16;
 	private static final int FOOTER_H_FULL = 46;
 	private static final int FOOTER_H_SMALL = 22;
 	private static final int GEAR = 12;
@@ -202,7 +202,7 @@ public class InspectConfigScreen extends Screen {
 	}
 
 	private void layout() {
-		ph = Math.min(276, this.height - 16);
+		ph = Math.min(296, this.height - 16);
 		int baseX;
 		int dir;
 
@@ -289,6 +289,7 @@ public class InspectConfigScreen extends Screen {
 		graphics.fill(x2 - 1, y1 + 1, x2, y2 - 1, col(C_BLACK, a));
 		graphics.fill(x1, y1, x2, y1 + 1, col(C_BLACK, a));
 		graphics.fill(x1, y2 - 1, x2, y2, col(C_BLACK, a));
+
 		graphics.fill(x1 + 1, y1 + 1, x2 - 1, y2 - 1, col(C_FILL, o));
 		graphics.fill(x1 + 1, y1 + 1, x2 - 1, y1 + 2, col(C_BEVEL_HI, o));
 		graphics.fill(x1 + 1, y1 + 2, x1 + 2, y2 - 1, col(C_BEVEL_HI, o));
@@ -301,10 +302,13 @@ public class InspectConfigScreen extends Screen {
 		graphics.fill(x1, y1, x2, y2, col(C_HEADER, a * cfg.menuOpacity));
 		graphics.fill(x1, y2, x2, y2 + 1, col(C_BLACK, a));
 		graphics.fill(px + 7, py + 7, px + 11, py + 11, col(accent(), a));
+
 		graphics.text(font, "Inspect", px + 15, py + 6, col(C_TEXT, a), true);
+
 		String key = Inspect.inspectKey != null ? Inspect.inspectKey.getTranslatedKeyMessage().getString() : "?";
 		String hint = "Keybind [" + key + "]";
 		graphics.text(font, hint, gearX() - 6 - font.width(hint), py + 6, col(C_TEXT_FAINT, a), false);
+
 		drawGear(graphics, mx, my, a);
 	}
 
@@ -328,6 +332,7 @@ public class InspectConfigScreen extends Screen {
 		boolean hov = !closing && overGear(mx, my);
 		gearHover += ((hov ? 1 : 0) - gearHover) * (1 - (float) Math.exp(-dt / 0.05f));
 		gearSpin += ((on ? 1 : 0) - gearSpin) * (1 - (float) Math.exp(-dt / 0.06f));
+
 		int x = gearX(), y = gearY();
 		g.fill(x, y, x + GEAR, y + GEAR, col(C_BLACK, a));
 		g.fill(x + 1, y + 1, x + GEAR - 1, y + GEAR - 1, col(lerpColor(0xFF2B2B2B, 0xFF383838, Math.max(gearHover, gearSpin)), a));

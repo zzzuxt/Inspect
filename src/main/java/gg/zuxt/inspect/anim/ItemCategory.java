@@ -12,7 +12,8 @@ public enum ItemCategory {
 	GLOBAL("global", "Everything Else", Animations.GLOBAL, Animations.GLOBAL_RARE),
 	MELEE("melee", "Swords, Axes & Mace", Animations.MELEE, Animations.MELEE_RARE),
 	SPEAR("spear", "Spears & Trident", Animations.SPEAR, Animations.SPEAR_RARE),
-	RANGED("ranged", "Bows & Crossbow", Animations.RANGED, Animations.RANGED_RARE),
+	BOW("bow", "Bows", Animations.BOW, Animations.BOW_RARE),
+	CROSSBOW("crossbow", "Crossbows", Animations.CROSSBOW, Animations.CROSSBOW_RARE),
 	TOOL("tool", "Tools", Animations.TOOL, Animations.TOOL_RARE),
 	CONSUMABLE("consumable", "Food & Potions", Animations.CONSUMABLE, Animations.CONSUMABLE_RARE),
 	BLOCK("block", "Blocks", Animations.BLOCK, Animations.BLOCK_RARE),
@@ -35,7 +36,8 @@ public enum ItemCategory {
 		if (stack.isEmpty()) return HAND;
 		if (stack.is(ItemTags.SPEARS) || stack.getItem() instanceof TridentItem) return SPEAR;
 		if (stack.is(ItemTags.SWORDS) || stack.is(ItemTags.AXES) || stack.is(Items.MACE)) return MELEE;
-		if (stack.getItem() instanceof BowItem || stack.getItem() instanceof CrossbowItem) return RANGED;
+		if (stack.getItem() instanceof CrossbowItem) return CROSSBOW;
+		if (stack.getItem() instanceof BowItem) return BOW;
 		if (stack.has(DataComponents.BLOCKS_ATTACKS)) return SHIELD;
 		if (stack.is(ItemTags.PICKAXES) || stack.is(ItemTags.SHOVELS) || stack.is(ItemTags.HOES)
 				|| stack.has(DataComponents.TOOL)

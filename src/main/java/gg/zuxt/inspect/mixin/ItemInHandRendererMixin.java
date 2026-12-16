@@ -97,7 +97,13 @@ public abstract class ItemInHandRendererMixin {
 			float gy = (grip == ArmGrip.NONE ? HAND_Y : grip.gy) - 0.6f * inverseArmHeight;
 			float gz = grip == ArmGrip.NONE ? HAND_Z : grip.gz;
 			poseStack.translate(gx, gy, gz);
-			if (spinning) poseStack.mulPose(Axis.XP.rotationDegrees(spin));
+			if (spinning) {
+				switch (InspectController.itemSpinAxis()) {
+					case 1 -> poseStack.mulPose(Axis.YP.rotationDegrees(side * spin));
+					case 2 -> poseStack.mulPose(Axis.ZP.rotationDegrees(side * spin));
+					default -> poseStack.mulPose(Axis.XP.rotationDegrees(spin));
+				}
+			}
 			poseStack.mulPose(Axis.YP.rotationDegrees(side * wiggle.ry()));
 			poseStack.mulPose(Axis.XP.rotationDegrees(wiggle.rx()));
 			poseStack.mulPose(Axis.ZP.rotationDegrees(side * wiggle.rz()));

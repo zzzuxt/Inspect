@@ -36,6 +36,7 @@ public final class InspectAnimation {
 	private final List<Beat> beats;
 	public final float pivotX, pivotY, pivotZ;
 	public final float swayScale;
+	public final int spinAxis;
 	private final float windRx, windRy, windRz, windTime, launchScale;
 
 	private float cachedDuration = Float.NaN;
@@ -62,6 +63,7 @@ public final class InspectAnimation {
 		this.pivotY = b.py;
 		this.pivotZ = b.pz;
 		this.swayScale = b.sway;
+		this.spinAxis = b.spinAxis;
 		this.windRx = b.windRx;
 		this.windRy = b.windRy;
 		this.windRz = b.windRz;
@@ -321,6 +323,7 @@ public final class InspectAnimation {
 		private final List<Beat> beats = new ArrayList<>();
 		private float px, py, pz;
 		private float sway = 1.0f;
+		private int spinAxis = 0;
 		private float windRx, windRy, windRz;
 		private float windTime = WINDUP_TIME;
 		private float launchScale = 1.0f;
@@ -342,6 +345,11 @@ public final class InspectAnimation {
 			this.windRz = rz;
 			this.windTime = seconds;
 			this.launchScale = launch;
+			return this;
+		}
+
+		public Builder spinAxis(int axis) {
+			this.spinAxis = axis;
 			return this;
 		}
 
