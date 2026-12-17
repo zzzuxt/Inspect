@@ -16,6 +16,7 @@ import org.joml.Matrix3x2fc;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import org.jspecify.annotations.NonNull;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -31,10 +32,10 @@ public final class InspectEffects {
 	private static final float SLASH_DROP = 0.45f;
 	private static final float SLASH_COOLDOWN = 0.28f;
 
-	private static final float RIBBON_WIDTH = 0.62f;     // fraction of mid-blade -> tip distance at full strength
-	private static final float HEAD_GAP = 0.035f;        // seconds of trail hidden right behind the item so it never covers the blade
-	private static final float CORE_SPLIT = 0.40f;       // outer part of the ribbon that is drawn solid
-	private static final float SOFT_ALPHA = 0.38f;       // opacity of the inner, softer part of the ribbon
+	private static final float RIBBON_WIDTH = 0.62f;
+	private static final float HEAD_GAP = 0.035f;
+	private static final float CORE_SPLIT = 0.40f;
+	private static final float SOFT_ALPHA = 0.38f;
 	private static final float MAX_ALPHA = 0.72f;
 
 	private static final float VARIATION = 0.10f;
@@ -67,7 +68,6 @@ public final class InspectEffects {
 	private static final List<Slash> slashes = new ArrayList<>();
 	private static final List<Fleck> flecks = new ArrayList<>();
 
-	// All rectangles of one frame, submitted to the GUI as a single element.
 	private static int[] rects = new int[5 * 512];
 	private static int rectCount;
 	private static int minX, minY, maxX, maxY;
@@ -84,7 +84,6 @@ public final class InspectEffects {
 
 	private InspectEffects() {}
 
-	/** Rolls this inspect's variations. Call whenever a new inspect (or repeat) starts. */
 	public static void begin() {
 		rng = new Random(System.nanoTime() ^ 0x5DEECE66DL);
 		vSpeed = vary(1);
@@ -111,14 +110,6 @@ public final class InspectEffects {
 		return base * (1 + (rng.nextFloat() * 2 - 1) * VARIATION);
 	}
 
-	/**
-	 * Tracks the held item for this frame.
-	 *
-	 * @param pose            pose of the main hand right before vanilla applies the item arm transform
-	 * @param side            1 for the right arm, -1 for the left
-	 * @param inverseArmHeight vanilla's equip offset
-	 * @param category        the held item's category, used to pick the blade points
-	 */
 	public static void track(Matrix4f pose, float side, float inverseArmHeight, ItemCategory category) {
 		InspectConfig cfg = InspectConfig.get();
 		if (!cfg.effects || category == ItemCategory.HAND) {
@@ -133,6 +124,7 @@ public final class InspectEffects {
 		float[] in = new float[2], out = new float[2];
 		boolean ok = InspectSparkles.project(pose, side * (HAND_X + inner.x), HAND_Y + hy + inner.y, HAND_Z + inner.z, in)
 				&& InspectSparkles.project(pose, side * (HAND_X + outer.x), HAND_Y + hy + outer.y, HAND_Z + outer.z, out);
+
 		if (!ok) {
 			hasLast = false;
 			return;
@@ -147,6 +139,7 @@ public final class InspectEffects {
 			speed = 0;
 			return;
 		}
+
 		if (dt < 1.0f / 480f) return;
 
 		float vx = (out[0] - lastX) / dt, vy = (out[1] - lastY) / dt;
@@ -160,7 +153,6 @@ public final class InspectEffects {
 		samples.addLast(new Sample(in[0], in[1], out[0], out[1], now, strength));
 		while (samples.size() > MAX_SAMPLES) samples.removeFirst();
 
-		// Slash: the move peaked fast and is now snapping to a stop.
 		if (gate > 0.5f) {
 			if (speed > peak) peak = speed;
 			boolean ready = (now - lastSlash) / 1.0E9f > SLASH_COOLDOWN;
@@ -174,7 +166,6 @@ public final class InspectEffects {
 			peak = 0;
 		}
 
-		// Flecks thrown off the tip.
 		if (strength > 0.45f && raw > 0.001f) {
 			float rate = 34f * strength * vFleck;
 			float every = 1.0f / rate;
@@ -197,13 +188,14 @@ public final class InspectEffects {
 	private static void spawnSlash(float x, float y, float vx, float vy, long now, InspectConfig cfg) {
 		float len = (float) Math.sqrt(vx * vx + vy * vy);
 		if (len < 1.0E-4f) return;
+
 		float angle = (rng.nextFloat() * 2 - 1) * 0.10f;
 		float c = (float) Math.cos(angle), s = (float) Math.sin(angle);
 		float dx = (vx / len) * c - (vy / len) * s, dy = (vx / len) * s + (vy / len) * c;
 		float length = 0.34f * vSlashLen * (0.9f + rng.nextFloat() * 0.2f);
 		float offset = 0.034f * (0.85f + rng.nextFloat() * 0.3f);
 		float life = Math.max(0.08f, 0.25f * (cfg.effectsDuration / 0.30f) * vLife);
-		// Slashes sit a little ahead of the tip, along the motion.
+
 		slashes.add(new Slash(x + dx * 0.04f, y + dy * 0.04f, dx, dy, length, offset, vSlashLines, now, life));
 	}
 
@@ -236,8 +228,7 @@ public final class InspectEffects {
 		ScreenRectangle bounds = new ScreenRectangle(minX, minY, maxX - minX, maxY - minY).intersection(new ScreenRectangle(0, 0, w, h));
 		if (bounds == null) return;
 		Matrix3x2f pose = new Matrix3x2f(g.pose());
-		((GuiGraphicsExtractorAccessor) g).inspect$getGuiRenderState().addGuiElement(
-				new Batch(Arrays.copyOf(rects, rectCount * 5), rectCount, pose, bounds.transformMaxBounds(pose)));
+		((GuiGraphicsExtractorAccessor) g).inspect$getGuiRenderState().addGuiElement(new Batch(Arrays.copyOf(rects, rectCount * 5), rectCount, pose, bounds.transformMaxBounds(pose)));
 	}
 
 	private static void rect(int x0, int y0, int x1, int y1, int c) {
@@ -246,22 +237,23 @@ public final class InspectEffects {
 			if (rects.length >= 5 * 65536) return;
 			rects = Arrays.copyOf(rects, rects.length * 2);
 		}
+
 		int i = rectCount++ * 5;
 		rects[i] = x0;
 		rects[i + 1] = y0;
 		rects[i + 2] = x1;
 		rects[i + 3] = y1;
 		rects[i + 4] = c;
+
 		minX = Math.min(minX, x0);
 		minY = Math.min(minY, y0);
 		maxX = Math.max(maxX, x1);
 		maxY = Math.max(maxY, y1);
 	}
 
-	/** One GUI element holding every effect rectangle of a frame, written into a single vertex buffer. */
 	private record Batch(int[] rects, int count, Matrix3x2fc pose, ScreenRectangle bounds) implements GuiElementRenderState {
 		@Override
-		public void buildVertices(VertexConsumer v) {
+		public void buildVertices(@NonNull VertexConsumer v) {
 			for (int k = 0; k < count; k++) {
 				int i = k * 5;
 				float x0 = rects[i], y0 = rects[i + 1], x1 = rects[i + 2], y1 = rects[i + 3];
@@ -274,12 +266,12 @@ public final class InspectEffects {
 		}
 
 		@Override
-		public RenderPipeline pipeline() {
+		public @NonNull RenderPipeline pipeline() {
 			return RenderPipelines.GUI;
 		}
 
 		@Override
-		public TextureSetup textureSetup() {
+		public @NonNull TextureSetup textureSetup() {
 			return TextureSetup.noTexture();
 		}
 
@@ -294,7 +286,6 @@ public final class InspectEffects {
 		if (n < 2) return;
 		float widthScale = RIBBON_WIDTH * scale * vWidth;
 
-		// Per-sample edge points and fade, in projected space.
 		float[] ox = new float[n], oy = new float[n], ix = new float[n], iy = new float[n], al = new float[n];
 		int k = 0;
 		boolean any = false;
@@ -304,9 +295,8 @@ public final class InspectEffects {
 			float fade = (float) Math.pow(1 - t, 2.0);
 			float head = smooth(0, HEAD_GAP, age);
 			float alpha = MAX_ALPHA * s.strength * fade * head;
-			// Thin at both ends, widest just behind the item: a crescent rather than a flag.
 			float width = Math.min(1.2f, widthScale * (float) Math.pow(1 - t, 0.9) * smooth(0, HEAD_GAP * 2.5f, age) * (0.35f + 0.65f * s.strength));
-			// Outer edge follows the tip, inner edge reaches from the tip toward mid-blade as the ribbon widens.
+
 			ox[k] = s.ox;
 			oy[k] = s.oy;
 			ix[k] = s.ox + (s.ix - s.ox) * width;
@@ -315,9 +305,9 @@ public final class InspectEffects {
 			any |= alpha > 0.02f;
 			k++;
 		}
+
 		if (!any) return;
 
-		// Draw each segment as a Catmull-Rom curve so fast spins stay round even at low frame rates.
 		float[] pa = null;
 		float alphaA = 0;
 		for (int i = 0; i < n - 1; i++) {
@@ -363,7 +353,6 @@ public final class InspectEffects {
 				continue;
 			}
 
-			// The streak shoots out from its start, then its tail catches up.
 			float headT = easeOut(Math.min(1, t * 1.8f));
 			float tailT = easeIn(Math.max(0, (t - 0.25f) / 0.75f));
 			float alpha = MAX_ALPHA * (1 - t * t);
@@ -392,6 +381,7 @@ public final class InspectEffects {
 				it.remove();
 				continue;
 			}
+
 			float x = f.x + f.vx * age * (1 - 0.5f * t), y = f.y + f.vy * age * (1 - 0.5f * t);
 			float alpha = MAX_ALPHA * (1 - t);
 			int size = Math.max(1, Math.round(f.size * scale * (1 - 0.5f * t)));
@@ -400,15 +390,9 @@ public final class InspectEffects {
 		}
 	}
 
-	// ---------------------------------------------------------------- item points
-
 	private static final float HAND_X = 0.56f, HAND_Y = -0.52f, HAND_Z = -0.72f;
 	private static final float D2R = (float) (Math.PI / 180.0);
 
-	/**
-	 * Mid-blade (inner) and tip (outer) points of the held item in the hand's space, before vanilla's arm offset.
-	 * Uses the vanilla first-person right-hand display transforms; the left hand is mirrored by the caller.
-	 */
 	private static Vector3f itemPoint(ItemCategory category, boolean inner) {
 		return switch (category) {
 			case BLOCK -> display(0, 45, 0, 0, 0, 0, 0.40f, 0.5f, inner ? 0.5f : 1.0f, inner ? 0.5f : 0.0f);
@@ -424,8 +408,6 @@ public final class InspectEffects {
 		return p.add(tx / 16f, ty / 16f, tz / 16f);
 	}
 
-	// ---------------------------------------------------------------- drawing helpers
-
 	private static float sx(float x, float aspect, int w) {
 		return (x / aspect + 1) * 0.5f * w;
 	}
@@ -434,7 +416,6 @@ public final class InspectEffects {
 		return (1 - y) * 0.5f * h;
 	}
 
-	/** Fills a quad (corners in order) one pixel row at a time, so it keeps the pixel look of the GUI. */
 	private static void quad(GuiGraphicsExtractor g, float x0, float y0, float x1, float y1, float x2, float y2, float x3, float y3, int c) {
 		float[] xs = {x0, x1, x2, x3}, ys = {y0, y1, y2, y3};
 		float minY = Math.min(Math.min(y0, y1), Math.min(y2, y3));
@@ -453,6 +434,7 @@ public final class InspectEffects {
 					right = Math.max(right, x);
 				}
 			}
+
 			if (left > right) continue;
 			int xl = (int) Math.ceil(left - 0.5f), xr = (int) Math.ceil(right - 0.5f);
 			if (xr > xl) rect(xl, row, xr, row + 1, c);
@@ -477,6 +459,7 @@ public final class InspectEffects {
 			else if (max == gr) hue = 60 * ((b - r) / d + 2);
 			else hue = 60 * ((r - gr) / d + 4);
 		}
+
 		hue = ((hue + vHue) % 360 + 360) % 360;
 		val = Math.min(1, val * vBright);
 
