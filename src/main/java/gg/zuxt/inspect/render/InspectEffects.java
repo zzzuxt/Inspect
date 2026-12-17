@@ -38,7 +38,7 @@ public final class InspectEffects {
 	private static final float SOFT_ALPHA = 0.38f;
 	private static final float MAX_ALPHA = 0.72f;
 
-	private static final float VARIATION = 0.10f;
+	private static final float VARIATION = 0.12f;
 
 	private static final int MAX_SAMPLES = 160;
 	private static final int MAX_FLECKS = 48;
