@@ -141,10 +141,10 @@ public class InspectMenu extends Screen implements Widgets.Host {
 
 		List<Row> items = new ArrayList<>();
 		items.add(new Section("Unique Animations"));
-		for (ItemCategory c : ItemCategory.values()) {
-			if (c == ItemCategory.GLOBAL) continue;
-			items.add(new Toggle(c.label, "ON: " + c.label.toLowerCase() + " use their own inspect. OFF: they use the global one.",
-					() -> cfg.usesUnique(c), v -> cfg.setUnique(c, v)));
+		for (ItemCategory category : ItemCategory.values()) {
+			if (category == ItemCategory.GLOBAL) continue;
+			items.add(new Toggle(category.label, "ON: " + category.label.toLowerCase() + " use their own inspect. OFF: they use the global one.",
+					() -> cfg.usesUnique(category), v -> cfg.setUnique(category, v)));
 		}
 		tabs.add(items);
 
