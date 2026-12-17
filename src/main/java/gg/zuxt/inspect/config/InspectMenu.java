@@ -82,7 +82,7 @@ public class InspectMenu extends Screen implements Widgets.Host {
 		tabs.clear();
 
 		List<Row> general = new ArrayList<>();
-		general.add(new Toggle("Enabled", "Master switch for the inspect animation.",
+		general.add(new Toggle("Enable Inspect", "Master switch for the inspect animation.",
 				() -> cfg.enabled, v -> cfg.enabled = v));
 
 		general.add(new Section("Timing"));
@@ -338,10 +338,9 @@ public class InspectMenu extends Screen implements Widgets.Host {
 			String text = "Menu Settings";
 			graphics.text(font, text, cx + cw - 2 - font.width(text), textY + 4, col(C_TEXT, alpha), cfg.menuTextShadow);
 
-			float targetX = cx + cw - 4 - font.width(text);
-			float targetW = font.width(text) + 4;
-			moveUnderline(targetX, targetW);
-			drawUnderline(graphics, textY, alpha);
+			int labelW = font.width(text) - 1;
+			moveTabHighlight(cx + cw - 2 - font.width(text) - 3, labelW + 6);
+			drawTabHighlight(graphics, textY, alpha);
 			return;
 		}
 
@@ -354,12 +353,11 @@ public class InspectMenu extends Screen implements Widgets.Host {
 			graphics.text(font, TAB_NAMES[i], segX + (segW - textWidth) / 2, textY + 4, col(color, alpha), i == tab && cfg.menuTextShadow);
 		}
 
-		int textWidth2 = font.width(TAB_NAMES[tab]);
-		moveUnderline(cx + tab * segW + (segW - textWidth2) / 2.0f - 2, textWidth2 + 4);
-		drawUnderline(graphics, textY, alpha);
+		moveTabHighlight(cx + tab * segW, segW);
+		drawTabHighlight(graphics, textY, alpha);
 	}
 
-	private void moveUnderline(float targetX, float targetW) {
+	private void moveTabHighlight(float targetX, float targetW) {
 		if (underlineX < 0) {
 			underlineX = targetX;
 			underlineW = targetW;
@@ -370,10 +368,11 @@ public class InspectMenu extends Screen implements Widgets.Host {
 		underlineW += (targetW - underlineW) * k;
 	}
 
-	private void drawUnderline(GuiGraphicsExtractor graphics, int ty, float alpha) {
-		int underlineX = Math.round(this.underlineX);
+	private void drawTabHighlight(GuiGraphicsExtractor graphics, int ty, float alpha) {
+		int x1 = Math.round(underlineX), x2 = Math.round(underlineX + underlineW);
 		graphics.fill(cx, ty + TABS_H, cx + cw, ty + TABS_H + 1, col(0xFF2C2C2C, alpha));
-		graphics.fill(underlineX, ty + TABS_H - 1, underlineX + Math.round(underlineW), ty + TABS_H + 1, col(accent(), alpha));
+		graphics.fill(x1, ty, x2, ty + TABS_H, col(0x14FFFFFF, alpha));
+		graphics.fill(x1, ty, x2, ty + 1, col(accent(), alpha));
 	}
 
 	private void drawContent(GuiGraphicsExtractor graphics, int mx, int my, float alpha) {
