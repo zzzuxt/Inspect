@@ -52,6 +52,7 @@ public class InspectMenu extends Screen implements Widgets.Host {
 	private int prevTab;
 	private float tabSwitch = 1.0f;
 	private float underlineX = -1, underlineW;
+	private final float[] tabHover = new float[TAB_NAMES.length + 1];
 
 	private float scroll, scrollTarget;
 	private Row dragging;
@@ -334,9 +335,10 @@ public class InspectMenu extends Screen implements Widgets.Host {
 		int textY = py + HEADER_H + 1;
 		if (tab >= MENU_TAB) {
 			boolean hover = !closing && mx >= cx && mx < cx + 40 && my >= textY && my < textY + TABS_H;
+			drawTabHover(graphics, TAB_NAMES.length, hover, cx, 40, textY, alpha);
 			graphics.text(font, "← Back", cx + 2, textY + 4, col(hover ? C_TEXT : C_TEXT_DIM, alpha), hover && cfg.menuTextShadow);
 			String text = "Menu Settings";
-			graphics.text(font, text, cx + cw - 2 - font.width(text), textY + 4, col(C_TEXT, alpha), cfg.menuTextShadow);
+			graphics.text(font, text, cx + cw - 2 - font.width(text), textY + 4, col(accent(), alpha), cfg.menuTextShadow);
 
 			int labelW = font.width(text) - 1;
 			moveTabHighlight(cx + cw - 2 - font.width(text) - 3, labelW + 6);
@@ -348,7 +350,8 @@ public class InspectMenu extends Screen implements Widgets.Host {
 		for (int i = 0; i < TAB_NAMES.length; i++) {
 			int segX = cx + i * segW;
 			boolean hover = !closing && mx >= segX && mx < segX + segW && my >= textY && my < textY + TABS_H;
-			int color = i == tab ? C_TEXT : hover ? 0xFFC8C8C8 : C_TEXT_DIM;
+			drawTabHover(graphics, i, hover, segX, segW, textY, alpha);
+			int color = i == tab ? accent() : hover ? 0xFFC8C8C8 : C_TEXT_DIM;
 			int textWidth = font.width(TAB_NAMES[i]);
 			graphics.text(font, TAB_NAMES[i], segX + (segW - textWidth) / 2, textY + 4, col(color, alpha), i == tab && cfg.menuTextShadow);
 		}
@@ -368,10 +371,14 @@ public class InspectMenu extends Screen implements Widgets.Host {
 		underlineW += (targetW - underlineW) * k;
 	}
 
+	private void drawTabHover(GuiGraphicsExtractor graphics, int index, boolean hover, int x, int width, int ty, float alpha) {
+		tabHover[index] = approach(tabHover[index], hover ? 1 : 0, dt, 0.05f);
+		if (tabHover[index] > 0.01f) graphics.fill(x, ty, x + width, ty + TABS_H, col(0x14FFFFFF, alpha * tabHover[index]));
+	}
+
 	private void drawTabHighlight(GuiGraphicsExtractor graphics, int ty, float alpha) {
 		int x1 = Math.round(underlineX), x2 = Math.round(underlineX + underlineW);
 		graphics.fill(cx, ty + TABS_H, cx + cw, ty + TABS_H + 1, col(0xFF2C2C2C, alpha));
-		graphics.fill(x1, ty, x2, ty + TABS_H, col(0x14FFFFFF, alpha));
 		graphics.fill(x1, ty, x2, ty + 1, col(accent(), alpha));
 	}
 
