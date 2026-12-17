@@ -17,7 +17,9 @@ import net.minecraft.client.model.effects.SpearAnimations;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SwingAnimationType;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -110,6 +112,17 @@ public abstract class ItemInHandRendererMixin {
 			poseStack.mulPose(Axis.XP.rotationDegrees(wiggle.rx()));
 			poseStack.mulPose(Axis.ZP.rotationDegrees(side * wiggle.rz()));
 			poseStack.translate(-gx, -gy, -gz);
+		}
+
+		if (w > 0.001f && attack < 0.001f && itemStack.is(Items.CROSSBOW) && CrossbowItem.isCharged(itemStack)) {
+			// Vanilla pulls a loaded crossbow toward the middle of the screen. Undo that while inspecting,
+			// so it is inspected from the same spot as an unloaded one, easing in and out with the inspect.
+			float k = w * w * (3 - 2 * w);
+			float ax = side * HAND_X, ay = HAND_Y - 0.6f * inverseArmHeight, az = HAND_Z;
+			poseStack.translate(ax, ay, az);
+			poseStack.mulPose(Axis.YP.rotationDegrees(-side * 10.0f * k));
+			poseStack.translate(side * 0.641864f * k, 0, 0);
+			poseStack.translate(-ax, -ay, -az);
 		}
 
 		InspectSparkles.setAnchor(poseStack.last().pose(), side * SPARKLE_X, SPARKLE_Y - 0.6f * inverseArmHeight, SPARKLE_Z);

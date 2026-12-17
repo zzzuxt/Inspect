@@ -21,6 +21,7 @@ public enum ArmPosition {
 	SPEAR(0.756f, -0.513f, -0.641f, -0.1883f, -0.0185f, -0.1051f, 0.9763f, 0, 0, 0, -10, 8, 35),
 	TRIDENT(0.781f, -0.533f, -0.671f, -0.1883f, -0.0185f, -0.1051f, 0.9763f, 0.12f, 0, 0, -10, 8, 35),
 	FLAT(0.631f, -0.524f, -0.558f, 0f, 0f, 0f, 1f, 0, 0, 0, 0, 0, 0),
+	BANNER(0.596f, -0.524f, -0.558f, 0f, 0f, 0f, 1f, 0, 0, 0, 0, 0, 0),
 	CONSUMABLE(0.631f, -0.543f, -0.539f, 0f, 0f, 0f, 1f, 0, -0.02f, -0.02f, -45, 10, 10),
 	BLOCK(0.530f, -0.755f, -0.680f, 0f, 0f, 0f, 1f, 0, 0, 0, 0, 0, 0),
 	NONE(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0);
@@ -75,6 +76,7 @@ public enum ArmPosition {
 		if (stack.is(ItemTags.PICKAXES) || stack.is(ItemTags.SHOVELS) || stack.is(ItemTags.HOES)
 				|| stack.has(DataComponents.TOOL) || stack.has(DataComponents.WEAPON)
 				|| stack.is(Items.BRUSH) || stack.is(Items.FLINT_AND_STEEL) || stack.is(Items.SHEARS)) return TOOL;
+		if (stack.is(ItemTags.BANNERS)) return BANNER;
 		if (stack.has(DataComponents.FOOD) || stack.has(DataComponents.CONSUMABLE)
 				|| stack.has(DataComponents.POTION_CONTENTS)) return CONSUMABLE;
 		if (isSolidBlock(stack)) return BLOCK;

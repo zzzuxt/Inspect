@@ -118,6 +118,7 @@ public final class InspectEffects {
 		}
 
 		long now = System.nanoTime();
+
 		Vector3f inner = itemPoint(category, true);
 		Vector3f outer = itemPoint(category, false);
 		float hy = -0.6f * inverseArmHeight;

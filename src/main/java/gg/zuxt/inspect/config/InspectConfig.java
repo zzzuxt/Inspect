@@ -112,8 +112,7 @@ public final class InspectConfig {
 				Inspect.LOGGER.warn("Could not read {}, using defaults", FILE_NAME, e);
 				try {
 					Files.copy(path, path.resolveSibling(FILE_NAME + ".broken"), StandardCopyOption.REPLACE_EXISTING);
-				} catch (IOException ignored) {
-				}
+				} catch (IOException ignored) {}
 			}
 		}
 
