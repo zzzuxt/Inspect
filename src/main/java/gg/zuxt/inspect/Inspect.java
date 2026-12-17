@@ -3,7 +3,7 @@ package gg.zuxt.inspect;
 import com.mojang.blaze3d.platform.InputConstants;
 import gg.zuxt.inspect.command.InspectCommand;
 import gg.zuxt.inspect.config.InspectConfig;
-import gg.zuxt.inspect.config.InspectConfigScreen;
+import gg.zuxt.inspect.config.InspectMenu;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -36,7 +36,7 @@ public class Inspect implements ClientModInitializer {
 			InspectController.clientTick(mc);
 
 			while (INSPECT_KEY.consumeClick()) InspectController.onInspectPressed(mc);
-			while (SETTINGS_KEY.consumeClick()) if (mc.gui.screen() == null) mc.gui.setScreen(new InspectConfigScreen(null));
+			while (SETTINGS_KEY.consumeClick()) if (mc.gui.screen() == null) mc.gui.setScreen(new InspectMenu(null));
 		});
 	}
 

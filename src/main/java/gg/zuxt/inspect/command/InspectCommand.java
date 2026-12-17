@@ -1,7 +1,7 @@
 
 package gg.zuxt.inspect.command;
 
-import gg.zuxt.inspect.config.InspectConfigScreen;
+import gg.zuxt.inspect.config.InspectMenu;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
@@ -21,7 +21,7 @@ public final class InspectCommand {
     }
 
     private static int openSettings(FabricClientCommandSource source) {
-        mc.execute(() -> mc.gui.setScreen(new InspectConfigScreen(null)));
+        mc.execute(() -> mc.gui.setScreen(new InspectMenu(null)));
         return 1;
     }
 }

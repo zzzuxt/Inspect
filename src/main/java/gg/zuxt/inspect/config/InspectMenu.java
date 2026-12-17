@@ -21,16 +21,11 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
-import java.util.function.Function;
-import java.util.function.IntConsumer;
-import java.util.function.IntSupplier;
-import java.util.function.Supplier;
 
 import static gg.zuxt.inspect.config.core.Animation.*;
 import static gg.zuxt.inspect.config.core.Widgets.*;
 
-public class InspectConfigScreen extends Screen implements Widgets.Host {
+public class InspectMenu extends Screen implements Widgets.Host {
 
 	private static final int PANEL_W = 236;
 	private static final int HEADER_H = 22;
@@ -77,7 +72,7 @@ public class InspectConfigScreen extends Screen implements Widgets.Host {
 
 	private int px, py, ph, cx, cy, cw, ch, footY;
 
-	public InspectConfigScreen(Screen parent) {
+	public InspectMenu(Screen parent) {
 		super(Component.literal("Inspect Settings"));
 		this.parent = parent;
 	}
