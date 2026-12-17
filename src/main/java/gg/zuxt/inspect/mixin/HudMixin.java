@@ -1,5 +1,6 @@
 package gg.zuxt.inspect.mixin;
 
+import gg.zuxt.inspect.render.InspectEffects;
 import gg.zuxt.inspect.render.InspectSparkles;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -13,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class HudMixin {
 	@Inject(method = "extractCameraOverlays", at = @At("TAIL"))
 	private void inspect$drawSparkles(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+		InspectEffects.draw(graphics);
 		InspectSparkles.draw(graphics);
 	}
 }

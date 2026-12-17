@@ -3,6 +3,8 @@ package gg.zuxt.inspect.mixin;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import gg.zuxt.inspect.InspectController;
+import gg.zuxt.inspect.anim.ItemCategory;
+import gg.zuxt.inspect.render.InspectEffects;
 import gg.zuxt.inspect.render.InspectSparkles;
 import gg.zuxt.inspect.anim.ArmPosition;
 import gg.zuxt.inspect.anim.Pose;
@@ -111,6 +113,7 @@ public abstract class ItemInHandRendererMixin {
 		}
 
 		InspectSparkles.setAnchor(poseStack.last().pose(), side * SPARKLE_X, SPARKLE_Y - 0.6f * inverseArmHeight, SPARKLE_Z);
+		InspectEffects.track(poseStack.last().pose(), side, inverseArmHeight, ItemCategory.classify(itemStack));
 
 		if (cfg.armMode == InspectConfig.ArmMode.OFF || itemStack.isEmpty()) return;
 		if (player.isInvisible() || player.isScoping()) return;

@@ -33,6 +33,11 @@ public final class InspectConfig {
 	public ArmMode armMode = ArmMode.INSPECT;
 	public float distance = 0.20f;
 
+	public boolean effects = true;
+	public float effectsScale = 1.0f;
+	public float effectsDuration = 0.30f;
+	public int effectsColor = 0xFFFFFFFF;
+
 	public boolean repeat = false;
 	public boolean restartOnPress = true;
 	public boolean swingCancel = true;
@@ -147,6 +152,10 @@ public final class InspectConfig {
 		rareSparkle = config.rareSparkle;
 		armMode = config.armMode;
 		distance = config.distance;
+		effects = config.effects;
+		effectsScale = config.effectsScale;
+		effectsDuration = config.effectsDuration;
+		effectsColor = config.effectsColor;
 		repeat = config.repeat;
 		restartOnPress = config.restartOnPress;
 		swingCancel = config.swingCancel;
@@ -177,6 +186,9 @@ public final class InspectConfig {
 		easeOut = clamp(easeOut, 0.05f, 0.6f, 0.16f);
 		if (armMode == null) armMode = ArmMode.INSPECT;
 		distance = clamp(distance, 0.0f, 0.50f, 0.20f);
+		effectsScale = clamp(effectsScale, 0.5f, 2.0f, 1.0f);
+		effectsDuration = clamp(effectsDuration, 0.10f, 1.00f, 0.30f);
+		effectsColor |= 0xFF000000;
 		menuAccent |= 0xFF000000;
 		menuOpacity = clamp(menuOpacity, 0.4f, 1.0f, 0.94f);
 		menuDim = clamp(menuDim, 0.0f, 0.8f, 0.30f);

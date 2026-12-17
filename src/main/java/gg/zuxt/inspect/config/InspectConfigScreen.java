@@ -21,6 +21,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.IntConsumer;
+import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 public class InspectConfigScreen extends Screen {
@@ -94,7 +96,8 @@ public class InspectConfigScreen extends Screen {
 	private boolean hexFocused;
 	private boolean hexSelected;
 	private float caret;
-	private final Button pkReset = new Button("Reset", () -> setPickerColor(DEFAULT_ACCENT));
+	private ColorRow pickerRow;
+	private final Button pkReset = new Button("Reset", () -> setPickerColor(pickerRow != null ? pickerRow.def : DEFAULT_ACCENT));
 	private final Button pkDone = new Button("Done", this::closePicker);
 	private Cycle<?> dropdown;
 	private boolean dropdownClosing;
@@ -139,6 +142,16 @@ public class InspectConfigScreen extends Screen {
 				InspectConfig.ArmMode.values(), () -> cfg.armMode, v -> cfg.armMode = v, m -> m.label));
 		general.add(new Slider("Distance", "How far in front of the player the item is held while inspecting.",
 				0.0f, 0.50f, 0.005f, () -> cfg.distance, v -> cfg.distance = v, v -> String.format("%.3f", v)));
+
+		general.add(new Section("Effects"));
+		general.add(new Toggle("Motion Effects", "Swipes, slashes and flecks drawn behind the item when it moves quickly.",
+				() -> cfg.effects, v -> cfg.effects = v));
+		general.add(new Slider("Effect Scale", "Overall size of the swipes, slashes and flecks.",
+				0.5f, 2.0f, 0.05f, () -> cfg.effectsScale, v -> cfg.effectsScale = v, v -> String.format("%.2fx", v)));
+		general.add(new Slider("Effect Duration", "How long each part of a swipe stays before fading. Longer values give longer trails.",
+				0.10f, 1.00f, 0.01f, () -> cfg.effectsDuration, v -> cfg.effectsDuration = v, v -> String.format("%.2fs", v)));
+		general.add(new ColorRow("Effect Color", "Color of the swipes, slashes and flecks.", "Effect Colour",
+				() -> cfg.effectsColor, v -> cfg.effectsColor = v, 0xFFFFFFFF));
 		tabs.add(general);
 
 		List<Row> behaviour = new ArrayList<>();
@@ -174,7 +187,8 @@ public class InspectConfigScreen extends Screen {
 		menu.add(new Section("Display"));
 		menu.add(new Cycle<>("Menu Position", "Which side of the screen the Inspect menu appears on.",
 				InspectConfig.MenuPosition.values(), () -> cfg.menuPosition, v -> cfg.menuPosition = v, m -> m.label));
-		menu.add(new ColorRow("Accent Color", "Color used for menu highlights, toggles and sliders."));
+		menu.add(new ColorRow("Accent Color", "Color used for menu highlights, toggles and sliders.", "Accent Colour",
+				() -> cfg.menuAccent, v -> cfg.menuAccent = v, DEFAULT_ACCENT));
 		menu.add(new Slider("Panel Opacity", "The opacity of the Inspect menu's background panel.",
 				0.4f, 1.0f, 0.01f, () -> cfg.menuOpacity, v -> cfg.menuOpacity = v, v -> Math.round(v * 100) + "%"));
 		menu.add(new Slider("Background Dim", "How much the screen is darkened behind the Inspect menu.",
@@ -545,17 +559,22 @@ public class InspectConfigScreen extends Screen {
 		g.disableScissor();
 	}
 
-	private void openPicker() {
+	private int picked() {
+		return pickerRow == null ? accent() : pickerRow.get.getAsInt() | 0xFF000000;
+	}
+
+	private void openPicker(ColorRow row) {
 		dropdown = null;
+		pickerRow = row;
 		pickerOpen = true;
 		pickerClosing = false;
 		pickerAnim = 0;
-		pickerOriginal = accent();
-		float[] hsv = rgbToHsv(accent());
+		pickerOriginal = picked();
+		float[] hsv = rgbToHsv(picked());
 		pkH = hsv[0];
 		pkS = hsv[1];
 		pkV = hsv[2];
-		hexText = hex(accent());
+		hexText = hex(picked());
 		hexFocused = false;
 	}
 
@@ -581,13 +600,13 @@ public class InspectConfigScreen extends Screen {
 		if (hsv[1] > 0.001f && hsv[2] > 0.001f) pkH = hsv[0];
 		pkS = hsv[1];
 		pkV = hsv[2];
-		cfg.menuAccent = 0xFF000000 | (argb & 0xFFFFFF);
-		if (!hexFocused) hexText = hex(cfg.menuAccent);
+		if (pickerRow != null) pickerRow.set.accept(0xFF000000 | (argb & 0xFFFFFF));
+		if (!hexFocused) hexText = hex(picked());
 	}
 
 	private void applyHsv() {
-		cfg.menuAccent = hsvToRgb(pkH, pkS, pkV);
-		if (!hexFocused) hexText = hex(cfg.menuAccent);
+		if (pickerRow != null) pickerRow.set.accept(hsvToRgb(pkH, pkS, pkV));
+		if (!hexFocused) hexText = hex(picked());
 	}
 
 	private int svX() { return pkX + 8; }
@@ -622,7 +641,7 @@ public class InspectConfigScreen extends Screen {
 			}
 			case 3, 4, 5 -> {
 				int v = Math.round(clamp((float) (mx - barX()) / (barW() - 1), 0, 1) * 255);
-				int c = accent();
+				int c = picked();
 				int shift = pkDrag == 3 ? 16 : pkDrag == 4 ? 8 : 0;
 				c = (c & ~(0xFF << shift)) | (v << shift);
 				setPickerColor(c);
@@ -674,7 +693,7 @@ public class InspectConfigScreen extends Screen {
 				setPickerColor(0xFF000000 | Integer.parseInt(hexText, 16));
 			} catch (NumberFormatException ignored) {}
 		}
-		hexText = hex(accent());
+		hexText = hex(picked());
 	}
 
 	private void drawPicker(GuiGraphicsExtractor g, int mx, int my, float a) {
@@ -704,7 +723,7 @@ public class InspectConfigScreen extends Screen {
 		g.fill(x2 - 2, y1 + 2, x2 - 1, y2 - 2, col(C_BEVEL_LO, fo));
 		g.fill(x1 + 2, y1 + 2, x2 - 2, y1 + 17, col(C_HEADER, fo));
 		g.fill(x1 + 2, y1 + 17, x2 - 2, y1 + 18, col(C_BLACK, o));
-		g.text(font, "Accent Colour", x1 + 7, y1 + 6, col(C_TEXT, o), true && cfg.menuTextShadow);
+		g.text(font, pickerRow != null ? pickerRow.title : "Colour", x1 + 7, y1 + 6, col(C_TEXT, o), true && cfg.menuTextShadow);
 
 		int bx = x2 - 4 - 12, by = y1 + 3;
 		boolean closeHov = overPickerClose(mx, my);
@@ -736,7 +755,7 @@ public class InspectConfigScreen extends Screen {
 		g.fill(hx - 2, hy - 1, hx + 14, hy + 2, col(C_BLACK, o));
 		g.fill(hx - 1, hy, hx + 13, hy + 1, col(0xFFFFFFFF, o));
 
-		int c = accent();
+		int c = picked();
 		String[] names = {"R", "G", "B"};
 		for (int i = 0; i < 3; i++) {
 			int shift = 16 - i * 8;
@@ -1312,8 +1331,21 @@ public class InspectConfigScreen extends Screen {
 	}
 
 	private final class ColorRow extends Row {
-		ColorRow(String label, String desc) {
+		final String title;
+		final IntSupplier get;
+		final IntConsumer set;
+		final int def;
+
+		ColorRow(String label, String desc, String title, IntSupplier get, IntConsumer set, int def) {
 			super(label, desc);
+			this.title = title;
+			this.get = get;
+			this.set = set;
+			this.def = def;
+		}
+
+		int value() {
+			return get.getAsInt() | 0xFF000000;
 		}
 
 		int swatchX(int x, int w) {
@@ -1324,20 +1356,20 @@ public class InspectConfigScreen extends Screen {
 		void draw(GuiGraphicsExtractor g, int x, int y, int w, int mx, int my, float a) {
 			super.draw(g, x, y, w, mx, my, a);
 			int sx = swatchX(x, w), sy = y + 4;
-			boolean open = pickerActive();
+			boolean open = pickerActive() && pickerRow == this;
 			g.fill(sx, sy, sx + 38, sy + 10, col(open ? 0xFFFFFFFF : lerpColor(C_BLACK, 0xFF8A8A8A, hover), a));
-			g.fill(sx + 1, sy + 1, sx + 37, sy + 9, col(accent(), a));
+			g.fill(sx + 1, sy + 1, sx + 37, sy + 9, col(value(), a));
 			g.fill(sx + 1, sy + 1, sx + 37, sy + 2, col(0x40FFFFFF, a));
 			g.fill(sx + 1, sy + 8, sx + 37, sy + 9, col(0x30000000, a));
-			String h = "#" + hex(accent());
+			String h = "#" + hex(value());
 			g.text(font, h, sx - 5 - font.width(h), y + 5, col(hover > 0.5f ? C_TEXT : C_TEXT_DIM, a), false);
 		}
 
 		@Override
 		boolean mouseDown(double mx, int x, int w, int button) {
 			if (button != 0) return false;
-			if (pickerActive()) closePicker();
-			else openPicker();
+			if (pickerActive() && pickerRow == this) closePicker();
+			else openPicker(this);
 			return true;
 		}
 	}

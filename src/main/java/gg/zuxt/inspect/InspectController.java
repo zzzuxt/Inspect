@@ -4,6 +4,7 @@ import gg.zuxt.inspect.anim.InspectAnimation;
 import gg.zuxt.inspect.anim.ItemCategory;
 import gg.zuxt.inspect.anim.Pose;
 import gg.zuxt.inspect.config.InspectConfig;
+import gg.zuxt.inspect.render.InspectEffects;
 import gg.zuxt.inspect.render.InspectSparkles;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -200,6 +201,7 @@ public final class InspectController {
 		boolean rare = cfg.rareEnabled && cfg.rareChance > 0 && ThreadLocalRandom.current().nextFloat() < cfg.rareChance;
 		Layer next = new Layer(rare ? cat.rare : cat.normal);
 		if (rare && cfg.rareSparkle) InspectSparkles.burst();
+		InspectEffects.begin();
 
 		beginBlendFromCurrent(cfg.easeIn, Ease.IN_OUT);
 		active = next;
@@ -279,6 +281,7 @@ public final class InspectController {
 					boolean rare = cfg.rareEnabled && ThreadLocalRandom.current().nextFloat() < cfg.rareChance;
 					active = new Layer(rare ? cat.rare : cat.normal);
 					if (rare && cfg.rareSparkle) InspectSparkles.burst();
+					InspectEffects.begin();
 				} else {
 					active = null;
 				}

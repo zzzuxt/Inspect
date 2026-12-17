@@ -56,6 +56,21 @@ public final class InspectSparkles {
 		tanHalfFov = (float) Math.tan(Math.toRadians(hudFov * 0.5f));
 	}
 
+	/**
+	 * Projects a point in hand space to the shared HUD space used by the sparkles and effects
+	 * (y: 1 = top of the screen, -1 = bottom; x is the same scale, so divide by the aspect ratio for the screen).
+	 *
+	 * @return false if the point is behind or too close to the camera
+	 */
+	public static boolean project(Matrix4f pose, float x, float y, float z, float[] out) {
+		Vector3f p = pose.transformPosition(x, y, z, new Vector3f());
+		view.transformPosition(p);
+		if (p.z >= -0.05f) return false;
+		out[0] = (p.x / -p.z) / tanHalfFov;
+		out[1] = (p.y / -p.z) / tanHalfFov;
+		return true;
+	}
+
 	public static void setAnchor(Matrix4f pose, float x, float y, float z) {
 		Vector3f p = pose.transformPosition(x, y, z, new Vector3f());
 		view.transformPosition(p);
