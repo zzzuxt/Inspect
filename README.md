@@ -16,10 +16,10 @@ A client-side Fabric mod for Minecraft 26.2+, that adds the ability to Inspect y
 - **`Y`** - Inspect the currently held item.
 - **`Right Alt`** - Open the Inspect setting menu.
 
-## Features
+# Features
 ![Inspect Promo](https://cdn.modrinth.com/data/robXZsAV/images/deb7f6cedbf40ac87ef75ab667cee2a39d469d26.png)
 
-### Item Categories
+## Item Categories
 Each item type has its own normal and rare Inspect animations. These include:
 - Melee (swords/axes/mace),
 - Spears,
