@@ -1,6 +1,5 @@
 package gg.zuxt.inspect.compat;
 
-/** Key codes for the running Minecraft version. Use these instead of GLFW or InputConstants. */
 public final class Keys {
 	private static final KeyCodes CODES = Compat.get().keyCodes();
 

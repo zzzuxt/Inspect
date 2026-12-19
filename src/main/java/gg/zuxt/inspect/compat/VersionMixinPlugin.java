@@ -7,11 +7,6 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Used by every version's mixin config ({@code inspect.v<major>_<minor>.mixins.json}).
- * The jar ships the mixins of all supported versions; this only lets through the ones whose
- * package ({@code gg.zuxt.inspect.compat.v26_3.mixin} and so on) matches the running game.
- */
 public class VersionMixinPlugin implements IMixinConfigPlugin {
 	private boolean active;
 

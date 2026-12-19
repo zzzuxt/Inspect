@@ -17,13 +17,6 @@ import org.joml.Quaternionf;
 import org.joml.Quaternionfc;
 import org.joml.Vector3f;
 
-/**
- * Poses the held item (and draws the arm holding it) while inspecting.
- * <p>
- * Called by each version's first-person hand renderer mixin, right after it pushes the pose for one
- * hand. The renderer itself changed a lot between versions, so the mixin passes in what this needs
- * ({@link Player}) and the vanilla methods it has to call ({@link Renderer}).
- */
 public final class HandPoser {
 	private static final float HAND_X = 0.56f, HAND_Y = -0.52f, HAND_Z = -0.72f;
 	private static final float ARM_SCALE = 0.92f;
@@ -34,25 +27,14 @@ public final class HandPoser {
 
 	private HandPoser() {}
 
-	/** What the pose depends on from the player being rendered. */
 	public record Player(HumanoidArm mainArm, boolean invisible, boolean scoping, boolean usingItem, InteractionHand usedItemHand) {}
 
-	/**
-	 * The renderer's own methods, which have different names and parameters on each version.
-	 * Each version's mixin implements this on the renderer itself (hence the {@code inspect$} names,
-	 * so they never clash with vanilla's).
-	 */
 	public interface Renderer {
 		void inspect$applyItemArmTransform(PoseStack poseStack, HumanoidArm arm, float inverseArmHeight);
-
-		/** Applies the vanilla attack swing (whack, stab...) for this hand, if any. */
 		void inspect$applySwing(PoseStack poseStack, InteractionHand hand, HumanoidArm arm, float attack);
-
-		/** Draws the player's bare arm at the current pose. */
 		void inspect$renderArm(PoseStack poseStack, InteractionHand hand, HumanoidArm arm);
 	}
 
-	/** PoseStack's quaternion rotation is mulPose up to 26.2 and rotate from 26.3; rotateAround exists in both. */
 	private static void rotate(PoseStack poseStack, Quaternionfc rotation) {
 		poseStack.rotateAround(rotation, 0.0f, 0.0f, 0.0f);
 	}
@@ -80,6 +62,7 @@ public final class HandPoser {
 			float px = side * (HAND_X + InspectController.pivotX());
 			float py = HAND_Y + InspectController.pivotY();
 			float pz = HAND_Z + InspectController.pivotZ();
+
 			poseStack.translate(px + side * p.x(), py + p.y(), pz + p.z());
 			rotate(poseStack, Axis.YP.rotationDegrees(side * p.ry()));
 			rotate(poseStack, Axis.XP.rotationDegrees(p.rx()));
@@ -106,6 +89,7 @@ public final class HandPoser {
 			float gx = grip == ArmPosition.NONE ? side * HAND_X : side * grip.gx;
 			float gy = (grip == ArmPosition.NONE ? HAND_Y : grip.gy) - 0.6f * inverseArmHeight;
 			float gz = grip == ArmPosition.NONE ? HAND_Z : grip.gz;
+
 			poseStack.translate(gx, gy, gz);
 			if (spinning) {
 				switch (InspectController.itemSpinAxis()) {
@@ -114,6 +98,7 @@ public final class HandPoser {
 					default -> rotate(poseStack, Axis.XP.rotationDegrees(spin));
 				}
 			}
+
 			rotate(poseStack, Axis.YP.rotationDegrees(side * wiggle.ry()));
 			rotate(poseStack, Axis.XP.rotationDegrees(wiggle.rx()));
 			rotate(poseStack, Axis.ZP.rotationDegrees(side * wiggle.rz()));
@@ -121,8 +106,6 @@ public final class HandPoser {
 		}
 
 		if (w > 0.001f && attack < 0.001f && itemStack.is(Items.CROSSBOW) && CrossbowItem.isCharged(itemStack)) {
-			// Vanilla pulls a loaded crossbow toward the middle of the screen. Undo that while inspecting,
-			// so it is inspected from the same spot as an unloaded one, easing in and out with the inspect.
 			float k = w * w * (3 - 2 * w);
 			float ax = side * HAND_X, ay = HAND_Y - 0.6f * inverseArmHeight, az = HAND_Z;
 			poseStack.translate(ax, ay, az);

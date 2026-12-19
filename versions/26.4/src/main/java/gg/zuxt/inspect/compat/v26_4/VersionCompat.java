@@ -24,7 +24,6 @@ import net.minecraft.sounds.SoundEvents;
 import org.joml.Matrix3x2fc;
 import org.jspecify.annotations.NonNull;
 
-/** Minecraft 26.4. */
 public final class VersionCompat implements Compat {
 	@Override
 	public KeyCodes keyCodes() {
