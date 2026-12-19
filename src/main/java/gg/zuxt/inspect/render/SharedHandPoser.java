@@ -17,7 +17,7 @@ import org.joml.Quaternionf;
 import org.joml.Quaternionfc;
 import org.joml.Vector3f;
 
-public final class HandPoser {
+public final class SharedHandPoser {
 	private static final float HAND_X = 0.56f, HAND_Y = -0.52f, HAND_Z = -0.72f;
 	private static final float ARM_SCALE = 0.92f;
 	private static final float ARM_AXIS_X = 0.369f, ARM_AXIS_Y = 0.541f, ARM_AXIS_Z = -0.756f;
@@ -25,7 +25,7 @@ public final class HandPoser {
 	private static final float SHOULDER_X = 0.479f, SHOULDER_Y = -0.844f, SHOULDER_Z = -0.528f;
 	private static final float SHOULDER_ANCHOR = 0.7f;
 
-	private HandPoser() {}
+	private SharedHandPoser() {}
 
 	public record Player(HumanoidArm mainArm, boolean invisible, boolean scoping, boolean usingItem, InteractionHand usedItemHand) {}
 

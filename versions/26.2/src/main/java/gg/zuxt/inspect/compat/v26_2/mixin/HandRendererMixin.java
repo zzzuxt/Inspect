@@ -2,7 +2,7 @@ package gg.zuxt.inspect.compat.v26_2.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import gg.zuxt.inspect.InspectController;
-import gg.zuxt.inspect.render.HandPoser;
+import gg.zuxt.inspect.render.SharedHandPoser;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.effects.SpearAnimations;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -22,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ItemInHandRenderer.class)
-public abstract class HandRendererMixin implements HandPoser.Renderer {
+public abstract class HandRendererMixin implements SharedHandPoser.Renderer {
 	@Shadow @Final private Minecraft minecraft;
 	@Shadow private void applyItemArmTransform(PoseStack poseStack, HumanoidArm arm, float inverseArmHeight) {}
 	@Shadow private void swingArm(float attack, PoseStack poseStack, int invert, HumanoidArm arm) {}
@@ -39,13 +39,13 @@ public abstract class HandRendererMixin implements HandPoser.Renderer {
 
 	@Inject(method = "submitArmWithItem", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V", shift = At.Shift.AFTER))
 	private void inspect$apply(AbstractClientPlayer player, float frameInterp, float xRot, InteractionHand hand, float attack, ItemStack itemStack, float inverseArmHeight, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, CallbackInfo ci) {
-		HandPoser.Player state = new HandPoser.Player(player.getMainArm(), player.isInvisible(), player.isScoping(), player.isUsingItem(), player.getUsedItemHand());
+		SharedHandPoser.Player state = new SharedHandPoser.Player(player.getMainArm(), player.isInvisible(), player.isScoping(), player.isUsingItem(), player.getUsedItemHand());
 
 		inspect$itemStack = itemStack;
 		inspect$submitNodeCollector = submitNodeCollector;
 		inspect$lightCoords = lightCoords;
 		try {
-			HandPoser.apply(this, state, hand, attack, itemStack, inverseArmHeight, poseStack);
+			SharedHandPoser.apply(this, state, hand, attack, itemStack, inverseArmHeight, poseStack);
 		} finally {
 			inspect$itemStack = ItemStack.EMPTY;
 			inspect$submitNodeCollector = null;
