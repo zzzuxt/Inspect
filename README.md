@@ -17,7 +17,10 @@ A client-side Fabric mod for Minecraft 26.2+, that adds the ability to Inspect y
 - **`Right Alt`** - Open the Inspect setting menu.
 
 ## Features
-Each item category has its own normal and rare Inspect animations. These include:
+![Inspect Promo](https://cdn.modrinth.com/data/robXZsAV/images/deb7f6cedbf40ac87ef75ab667cee2a39d469d26.png)
+
+### Item Categories
+Each item type has its own normal and rare Inspect animations. These include:
 - Melee (swords/axes/mace),
 - Spears,
 - Trident,
@@ -30,7 +33,7 @@ Each item category has its own normal and rare Inspect animations. These include
 - Empty Hand,
 - Global (all other item types).
 
-2D Visual effects.
+## 2D Visual Effects
 - Sparkle effect for indicating when a rare Inspect animation plays.
 - Swiping/slashing effects on faster Inspect animation movements.
 
