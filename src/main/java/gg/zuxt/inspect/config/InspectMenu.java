@@ -23,11 +23,6 @@ import java.util.List;
 import static gg.zuxt.inspect.config.core.Animation.*;
 import static gg.zuxt.inspect.config.core.Widgets.*;
 
-/**
- * The settings screen. Abstract because the methods Minecraft calls to draw a screen changed signature
- * in 26.4: each version's {@code VersionMenu} overrides them and calls {@link #drawBackground} and
- * {@link #drawMenu}. Create one with {@code Compat.get().createMenu(parent)}.
- */
 public abstract class InspectMenu extends Screen implements Widgets.Host {
 
 	private static final int PANEL_W = 236;
@@ -259,7 +254,6 @@ public abstract class InspectMenu extends Screen implements Widgets.Host {
 		graphics.fill(0, 0, this.width, this.height, alpha << 24);
 	}
 
-	/** Draws the menu. Returns false when the screen closed and Screen's own drawing should be skipped. */
 	protected boolean drawMenu(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
 		long now = System.nanoTime();
 		dt = lastNanos == 0 ? 0 : Math.min(0.1f, (now - lastNanos) / 1.0E9f);

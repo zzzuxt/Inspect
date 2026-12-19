@@ -1,22 +1,3 @@
-// Inspect builds ONE jar that runs on every Minecraft version listed in mc_versions.
-//
-// Layout:
-//   src/                     shared code and resources, used on every version
-//   versions/<mc>/src/       code that differs per version (gg.zuxt.inspect.compat.v<mc>)
-//
-// Each versions/<mc> folder is a Loom project. It compiles the shared code together with its own
-// code against that Minecraft version, so it is a complete mod you can run with :<mc>:runClient.
-// The root project then merges them: the shared classes (compiled against the oldest version),
-// plus every version's own classes, into build/libs/Inspect-<version>+<first>-<last>.jar.
-//
-// At runtime gg.zuxt.inspect.compat.Compat picks the right version's code, and
-// gg.zuxt.inspect.compat.VersionMixinPlugin only applies that version's mixins.
-//
-// The shared classes go into the jar only once, so they must be exactly the same bytecode on every
-// version. :<mc>:verifySharedBytecode checks that on each build: if Minecraft changed something the
-// shared code uses (a renamed method, a changed constant...), the build fails and names the class.
-// Move that piece behind the Compat interface.
-
 plugins {
 	id 'base'
 	id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
@@ -30,11 +11,9 @@ def mergedJarFile = layout.buildDirectory.file("libs/Inspect-${mergedJarVersion}
 def sharedJava = file('src/main/java')
 def sharedResources = file('src/main/resources')
 
-// Version-specific classes live in gg/zuxt/inspect/compat/v<mc>/ (dots in <mc> become underscores).
 def packageOf = { String mc -> 'v' + mc.replace('.', '_') }
 def mixinConfigOf = { String mc -> "inspect.${packageOf(mc)}.mixins.json".toString() }
 
-// Rewrites the "mixins" list and the "minecraft" dependency of fabric.mod.json.
 def fabricModJsonFilter = { List<String> extraMixins, List<String> minecraftRanges ->
 	return { String line ->
 		def mixins = line =~ /^(\s*)"mixins": \[(.*)\](,?)\s*$/
@@ -77,8 +56,6 @@ subprojects {
 
 	sourceSets {
 		main {
-			// IntelliJ can only give a folder to one module, so while it syncs, the shared folder belongs
-			// to the oldest version's module and the other modules just depend on that module.
 			if (!ideaSync || mc == baseVersion) {
 				java.srcDir sharedJava
 				resources.srcDir sharedResources
@@ -92,8 +69,6 @@ subprojects {
 		}
 	}
 
-	// An empty source set whose runtime is this version's game plus the merged jar (and not the code
-	// compiled here), so :<mc>:runMergedClient tests the exact jar that gets released.
 	sourceSets {
 		merged {
 			runtimeClasspath = configurations.runtimeClasspath + files(mergedJarFile)
@@ -109,7 +84,6 @@ subprojects {
 		}
 		runConfigs.configureEach {
 			ideConfigGenerated = true
-			// The oldest version keeps the existing run/ folder, the others get run-<mc>/.
 			runDir = mc == baseVersion ? "../../run" : "../../run-$mc"
 		}
 		runConfigs.named('client') { name = "Minecraft Client ($mc)" }
@@ -141,7 +115,6 @@ subprojects {
 		targetCompatibility = JavaVersion.VERSION_25
 	}
 
-	// The per-version jars are only a step towards the merged one.
 	jar {
 		archiveBaseName = "inspect-$mc-only"
 	}
@@ -193,8 +166,6 @@ subprojects {
 	}
 }
 
-// ---- The merged jar ----
-
 def mergedJar = tasks.register('mergedJar', Jar) {
 	group = 'build'
 	description = 'Builds the single jar for every Minecraft version in mc_versions.'
@@ -205,13 +176,11 @@ def mergedJar = tasks.register('mergedJar', Jar) {
 	destinationDirectory = layout.buildDirectory.dir('libs')
 	duplicatesStrategy = DuplicatesStrategy.FAIL
 
-	// Shared classes and resources, as compiled for the oldest version, plus that version's own classes.
 	def baseOutput = project(":$baseVersion").sourceSets.main.output
 	from(baseOutput) {
 		exclude 'fabric.mod.json'
 	}
 
-	// Every other version contributes only its own package and mixin config.
 	mcVersions.drop(1).each { String mc ->
 		from(project(":$mc").sourceSets.main.output) {
 			include "gg/zuxt/inspect/compat/${packageOf(mc)}/**"
@@ -219,7 +188,6 @@ def mergedJar = tasks.register('mergedJar', Jar) {
 		}
 	}
 
-	// fabric.mod.json listing every version's mixin config and every supported Minecraft version.
 	def version = modVersion
 	def fmjFilter = fabricModJsonFilter(mcVersions.collect { mixinConfigOf(it) }, mcVersions.collect { "~$it".toString() })
 	inputs.property "version", version
@@ -234,7 +202,6 @@ def mergedJar = tasks.register('mergedJar', Jar) {
 		rename { "${it}_$projectName" }
 	}
 
-	// Only build it once every version has passed its bytecode check.
 	mcVersions.drop(1).each { String mc -> dependsOn ":$mc:verifySharedBytecode" }
 }
 
