@@ -6,7 +6,7 @@ final class CompatLoader {
 	private CompatLoader() {}
 
 	private static Compat load() {
-		String name = CompatLoader.class.getPackageName() + "." + MinecraftVersion.versionPackage() + ".VersionCompat";
+		String name = "gg.zuxt.inspect.compat." + MinecraftVersion.versionPackage() + ".VersionCompat";
 		try {
 			return (Compat) Class.forName(name).getDeclaredConstructor().newInstance();
 		} catch (ClassNotFoundException e) {
