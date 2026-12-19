@@ -1,4 +1,4 @@
-package gg.zuxt.inspect.compat;
+package gg.zuxt.inspect.compat.core;
 
 final class CompatLoader {
 	static final Compat INSTANCE = load();
@@ -6,7 +6,7 @@ final class CompatLoader {
 	private CompatLoader() {}
 
 	private static Compat load() {
-		String name = CompatLoader.class.getPackageName() + "." + McVersion.versionPackage() + ".VersionCompat";
+		String name = CompatLoader.class.getPackageName() + "." + MinecraftVersion.versionPackage() + ".VersionCompat";
 		try {
 			return (Compat) Class.forName(name).getDeclaredConstructor().newInstance();
 		} catch (ClassNotFoundException e) {

@@ -1,13 +1,13 @@
-package gg.zuxt.inspect.compat;
+package gg.zuxt.inspect.compat.core;
 
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.SemanticVersion;
 import net.fabricmc.loader.api.Version;
 
-final class McVersion {
-	private McVersion() {}
+public final class MinecraftVersion {
+	private MinecraftVersion() {}
 
-	static String versionPackage() {
+	public static String versionPackage() {
 		Version version = FabricLoader.getInstance().getModContainer("minecraft")
 				.orElseThrow(() -> new IllegalStateException("Minecraft is not loaded"))
 				.getMetadata().getVersion();

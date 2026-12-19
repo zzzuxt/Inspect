@@ -2,7 +2,7 @@ package gg.zuxt.inspect.render;
 
 import gg.zuxt.inspect.InspectController;
 import gg.zuxt.inspect.anim.ItemCategory;
-import gg.zuxt.inspect.compat.Compat;
+import gg.zuxt.inspect.compat.core.Compat;
 import gg.zuxt.inspect.config.InspectConfig;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;

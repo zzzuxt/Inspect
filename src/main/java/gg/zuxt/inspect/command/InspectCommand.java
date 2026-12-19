@@ -1,7 +1,7 @@
 
 package gg.zuxt.inspect.command;
 
-import gg.zuxt.inspect.compat.Compat;
+import gg.zuxt.inspect.compat.core.Compat;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;

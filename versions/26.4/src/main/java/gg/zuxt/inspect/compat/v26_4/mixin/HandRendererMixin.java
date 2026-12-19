@@ -2,7 +2,7 @@ package gg.zuxt.inspect.compat.v26_4.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import gg.zuxt.inspect.InspectController;
-import gg.zuxt.inspect.render.SharedHandPoser;
+import gg.zuxt.inspect.compat.SharedHandPoser;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;

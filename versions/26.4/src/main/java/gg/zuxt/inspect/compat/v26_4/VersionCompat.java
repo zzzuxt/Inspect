@@ -2,8 +2,8 @@ package gg.zuxt.inspect.compat.v26_4;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import gg.zuxt.inspect.compat.Compat;
-import gg.zuxt.inspect.compat.KeyCodes;
+import gg.zuxt.inspect.compat.core.Compat;
+import gg.zuxt.inspect.compat.core.KeyCodes;
 import gg.zuxt.inspect.config.InspectMenu;
 import gg.zuxt.inspect.mixin.GuiGraphicsExtractorAccessor;
 import net.minecraft.client.KeyMapping;

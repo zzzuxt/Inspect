@@ -1,4 +1,4 @@
-package gg.zuxt.inspect.compat;
+package gg.zuxt.inspect.compat.core;
 
 import gg.zuxt.inspect.config.InspectMenu;
 import net.minecraft.client.KeyMapping;

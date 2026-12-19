@@ -6,7 +6,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
-import gg.zuxt.inspect.compat.Keys;
+import gg.zuxt.inspect.compat.core.Keys;
 
 import java.util.function.Consumer;
 import java.util.function.Function;

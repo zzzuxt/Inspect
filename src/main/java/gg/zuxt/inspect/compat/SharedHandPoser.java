@@ -1,4 +1,4 @@
-package gg.zuxt.inspect.render;
+package gg.zuxt.inspect.compat;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -7,6 +7,8 @@ import gg.zuxt.inspect.anim.ArmPosition;
 import gg.zuxt.inspect.anim.ItemCategory;
 import gg.zuxt.inspect.anim.Pose;
 import gg.zuxt.inspect.config.InspectConfig;
+import gg.zuxt.inspect.render.InspectEffects;
+import gg.zuxt.inspect.render.InspectSparkles;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.CrossbowItem;

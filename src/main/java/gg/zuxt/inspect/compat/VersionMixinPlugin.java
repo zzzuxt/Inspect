@@ -1,5 +1,6 @@
 package gg.zuxt.inspect.compat;
 
+import gg.zuxt.inspect.compat.core.MinecraftVersion;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
@@ -13,7 +14,7 @@ public class VersionMixinPlugin implements IMixinConfigPlugin {
 	@Override
 	public void onLoad(String mixinPackage) {
 		String[] parts = mixinPackage.split("\\.");
-		active = parts.length >= 2 && parts[parts.length - 2].equals(McVersion.versionPackage());
+		active = parts.length >= 2 && parts[parts.length - 2].equals(MinecraftVersion.versionPackage());
 	}
 
 	@Override

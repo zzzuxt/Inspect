@@ -3,7 +3,7 @@ package gg.zuxt.inspect.config;
 import gg.zuxt.inspect.Inspect;
 import gg.zuxt.inspect.InspectController;
 import gg.zuxt.inspect.anim.ItemCategory;
-import gg.zuxt.inspect.compat.Compat;
+import gg.zuxt.inspect.compat.core.Compat;
 import gg.zuxt.inspect.config.core.Widgets;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.Font;
@@ -15,7 +15,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.NonNull;
-import gg.zuxt.inspect.compat.Keys;
+import gg.zuxt.inspect.compat.core.Keys;
 
 import java.util.ArrayList;
 import java.util.List;

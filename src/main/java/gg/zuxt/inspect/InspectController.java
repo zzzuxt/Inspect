@@ -1,7 +1,7 @@
 package gg.zuxt.inspect;
 
 import gg.zuxt.inspect.anim.InspectAnimation;
-import gg.zuxt.inspect.compat.Compat;
+import gg.zuxt.inspect.compat.core.Compat;
 import gg.zuxt.inspect.anim.ItemCategory;
 import gg.zuxt.inspect.anim.Pose;
 import gg.zuxt.inspect.config.InspectConfig;

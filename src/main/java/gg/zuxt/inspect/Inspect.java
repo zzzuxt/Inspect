@@ -2,8 +2,8 @@ package gg.zuxt.inspect;
 
 import gg.zuxt.inspect.command.InspectCommand;
 import gg.zuxt.inspect.config.InspectConfig;
-import gg.zuxt.inspect.compat.Compat;
-import gg.zuxt.inspect.compat.Keys;
+import gg.zuxt.inspect.compat.core.Compat;
+import gg.zuxt.inspect.compat.core.Keys;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;

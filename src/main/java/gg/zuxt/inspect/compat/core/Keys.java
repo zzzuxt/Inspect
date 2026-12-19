@@ -1,4 +1,4 @@
-package gg.zuxt.inspect.compat;
+package gg.zuxt.inspect.compat.core;
 
 public final class Keys {
 	private static final KeyCodes CODES = Compat.get().keyCodes();
