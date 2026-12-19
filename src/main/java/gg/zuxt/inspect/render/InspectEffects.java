@@ -2,21 +2,14 @@ package gg.zuxt.inspect.render;
 
 import gg.zuxt.inspect.InspectController;
 import gg.zuxt.inspect.anim.ItemCategory;
+import gg.zuxt.inspect.compat.Compat;
 import gg.zuxt.inspect.config.InspectConfig;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import gg.zuxt.inspect.mixin.GuiGraphicsExtractorAccessor;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import org.joml.Matrix3x2f;
-import org.joml.Matrix3x2fc;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
-import org.jspecify.annotations.NonNull;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -229,7 +222,7 @@ public final class InspectEffects {
 		ScreenRectangle bounds = new ScreenRectangle(minX, minY, maxX - minX, maxY - minY).intersection(new ScreenRectangle(0, 0, w, h));
 		if (bounds == null) return;
 		Matrix3x2f pose = new Matrix3x2f(g.pose());
-		((GuiGraphicsExtractorAccessor) g).inspect$getGuiRenderState().addGuiElement(new Batch(Arrays.copyOf(rects, rectCount * 5), rectCount, pose, bounds.transformMaxBounds(pose)));
+		Compat.get().fillRects(g, Arrays.copyOf(rects, rectCount * 5), rectCount, pose, bounds.transformMaxBounds(pose));
 	}
 
 	private static void rect(int x0, int y0, int x1, int y1, int c) {
@@ -250,36 +243,6 @@ public final class InspectEffects {
 		minY = Math.min(minY, y0);
 		maxX = Math.max(maxX, x1);
 		maxY = Math.max(maxY, y1);
-	}
-
-	private record Batch(int[] rects, int count, Matrix3x2fc pose, ScreenRectangle bounds) implements GuiElementRenderState {
-		@Override
-		public void buildVertices(@NonNull VertexConsumer v) {
-			for (int k = 0; k < count; k++) {
-				int i = k * 5;
-				float x0 = rects[i], y0 = rects[i + 1], x1 = rects[i + 2], y1 = rects[i + 3];
-				int c = rects[i + 4];
-				v.addVertexWith2DPose(pose, x0, y0).setColor(c);
-				v.addVertexWith2DPose(pose, x0, y1).setColor(c);
-				v.addVertexWith2DPose(pose, x1, y1).setColor(c);
-				v.addVertexWith2DPose(pose, x1, y0).setColor(c);
-			}
-		}
-
-		@Override
-		public @NonNull RenderPipeline pipeline() {
-			return RenderPipelines.GUI;
-		}
-
-		@Override
-		public @NonNull TextureSetup textureSetup() {
-			return TextureSetup.noTexture();
-		}
-
-		@Override
-		public ScreenRectangle scissorArea() {
-			return null;
-		}
 	}
 
 	private static void drawRibbon(GuiGraphicsExtractor g, long now, float life, float scale, int color, int w, int h, float aspect) {

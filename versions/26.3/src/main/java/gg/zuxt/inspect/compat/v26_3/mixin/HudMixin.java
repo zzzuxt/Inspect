@@ -1,4 +1,4 @@
-package gg.zuxt.inspect.mixin;
+package gg.zuxt.inspect.compat.v26_3.mixin;
 
 import gg.zuxt.inspect.render.InspectEffects;
 import gg.zuxt.inspect.render.InspectSparkles;

@@ -1,0 +1,17 @@
+{
+	"required": true,
+	"package": "gg.zuxt.inspect.compat.v26_2.mixin",
+	"plugin": "gg.zuxt.inspect.compat.VersionMixinPlugin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"GameRendererMixin",
+		"HandRendererMixin",
+		"HudMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

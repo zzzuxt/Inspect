@@ -1,61 +1,67 @@
-package gg.zuxt.inspect.mixin;
+package gg.zuxt.inspect.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import gg.zuxt.inspect.InspectController;
-import gg.zuxt.inspect.anim.ItemCategory;
-import gg.zuxt.inspect.render.InspectEffects;
-import gg.zuxt.inspect.render.InspectSparkles;
 import gg.zuxt.inspect.anim.ArmPosition;
+import gg.zuxt.inspect.anim.ItemCategory;
 import gg.zuxt.inspect.anim.Pose;
 import gg.zuxt.inspect.config.InspectConfig;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.ItemInHandRenderer;
-import net.minecraft.client.model.effects.SpearAnimations;
-import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.SwingAnimationType;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
+import org.joml.Quaternionfc;
 import org.joml.Vector3f;
-import org.spongepowered.asm.mixin.Final;
-import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
-import org.spongepowered.asm.mixin.Unique;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(ItemInHandRenderer.class)
-public abstract class ItemInHandRendererMixin {
-	@Unique private static final float HAND_X = 0.56f, HAND_Y = -0.52f, HAND_Z = -0.72f;
-	@Unique private static final float ARM_SCALE = 0.92f;
-	@Unique private static final float ARM_AXIS_X = 0.369f, ARM_AXIS_Y = 0.541f, ARM_AXIS_Z = -0.756f;
-	@Unique private static final float SPARKLE_X = 0.63f, SPARKLE_Y = -0.32f, SPARKLE_Z = -0.65f;
-	@Unique private static final float SHOULDER_X = 0.479f, SHOULDER_Y = -0.844f, SHOULDER_Z = -0.528f;
-	@Unique private static final float SHOULDER_ANCHOR = 0.7f;
-	@Shadow @Final private Minecraft minecraft;
-	@Shadow private void applyItemArmTransform(PoseStack poseStack, HumanoidArm arm, float inverseArmHeight) {}
-	@Shadow private void swingArm(float attack, PoseStack poseStack, int invert, HumanoidArm arm) {}
-	@Shadow private void renderPlayerArm(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, float inverseArmHeight, float attackValue, HumanoidArm arm) {}
+/**
+ * Poses the held item (and draws the arm holding it) while inspecting.
+ * <p>
+ * Called by each version's first-person hand renderer mixin, right after it pushes the pose for one
+ * hand. The renderer itself changed a lot between versions, so the mixin passes in what this needs
+ * ({@link Player}) and the vanilla methods it has to call ({@link Renderer}).
+ */
+public final class HandPoser {
+	private static final float HAND_X = 0.56f, HAND_Y = -0.52f, HAND_Z = -0.72f;
+	private static final float ARM_SCALE = 0.92f;
+	private static final float ARM_AXIS_X = 0.369f, ARM_AXIS_Y = 0.541f, ARM_AXIS_Z = -0.756f;
+	private static final float SPARKLE_X = 0.63f, SPARKLE_Y = -0.32f, SPARKLE_Z = -0.65f;
+	private static final float SHOULDER_X = 0.479f, SHOULDER_Y = -0.844f, SHOULDER_Z = -0.528f;
+	private static final float SHOULDER_ANCHOR = 0.7f;
 
-	@Inject(method = "submitHandsWithItems", at = @At("HEAD"))
-	private void inspect$frame(float frameInterp, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, LocalPlayer player, int lightCoords, CallbackInfo ci) {
-		InspectController.frame(this.minecraft);
+	private HandPoser() {}
+
+	/** What the pose depends on from the player being rendered. */
+	public record Player(HumanoidArm mainArm, boolean invisible, boolean scoping, boolean usingItem, InteractionHand usedItemHand) {}
+
+	/**
+	 * The renderer's own methods, which have different names and parameters on each version.
+	 * Each version's mixin implements this on the renderer itself (hence the {@code inspect$} names,
+	 * so they never clash with vanilla's).
+	 */
+	public interface Renderer {
+		void inspect$applyItemArmTransform(PoseStack poseStack, HumanoidArm arm, float inverseArmHeight);
+
+		/** Applies the vanilla attack swing (whack, stab...) for this hand, if any. */
+		void inspect$applySwing(PoseStack poseStack, InteractionHand hand, HumanoidArm arm, float attack);
+
+		/** Draws the player's bare arm at the current pose. */
+		void inspect$renderArm(PoseStack poseStack, InteractionHand hand, HumanoidArm arm);
 	}
 
-	@Inject(method = "submitArmWithItem", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V", shift = At.Shift.AFTER))
-	private void inspect$apply(AbstractClientPlayer player, float frameInterp, float xRot, InteractionHand hand, float attack, ItemStack itemStack, float inverseArmHeight, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, CallbackInfo ci) {
+	/** PoseStack's quaternion rotation is mulPose up to 26.2 and rotate from 26.3; rotateAround exists in both. */
+	private static void rotate(PoseStack poseStack, Quaternionfc rotation) {
+		poseStack.rotateAround(rotation, 0.0f, 0.0f, 0.0f);
+	}
+
+	public static void apply(Renderer renderer, Player player, InteractionHand hand, float attack, ItemStack itemStack, float inverseArmHeight, PoseStack poseStack) {
 		InspectConfig cfg = InspectConfig.get();
 		if (!cfg.enabled) return;
 
-		HumanoidArm arm = hand == InteractionHand.MAIN_HAND ? player.getMainArm() : player.getMainArm().getOpposite();
+		HumanoidArm arm = hand == InteractionHand.MAIN_HAND ? player.mainArm() : player.mainArm().getOpposite();
 		float side = arm == HumanoidArm.RIGHT ? 1.0f : -1.0f;
 		float w = InspectController.weight();
 
@@ -63,7 +69,7 @@ public abstract class ItemInHandRendererMixin {
 			if (cfg.lowerOffhand && w > 0.001f) {
 				float k = w * w * (3 - 2 * w);
 				poseStack.translate(side * 0.06f * k, -0.45f * k, 0.05f * k);
-				poseStack.mulPose(Axis.XP.rotationDegrees(-12.0f * k));
+				rotate(poseStack, Axis.XP.rotationDegrees(-12.0f * k));
 			}
 			return;
 		}
@@ -75,9 +81,9 @@ public abstract class ItemInHandRendererMixin {
 			float py = HAND_Y + InspectController.pivotY();
 			float pz = HAND_Z + InspectController.pivotZ();
 			poseStack.translate(px + side * p.x(), py + p.y(), pz + p.z());
-			poseStack.mulPose(Axis.YP.rotationDegrees(side * p.ry()));
-			poseStack.mulPose(Axis.XP.rotationDegrees(p.rx()));
-			poseStack.mulPose(Axis.ZP.rotationDegrees(side * p.rz()));
+			rotate(poseStack, Axis.YP.rotationDegrees(side * p.ry()));
+			rotate(poseStack, Axis.XP.rotationDegrees(p.rx()));
+			rotate(poseStack, Axis.ZP.rotationDegrees(side * p.rz()));
 			poseStack.translate(-px, -py, -pz);
 		}
 
@@ -103,14 +109,14 @@ public abstract class ItemInHandRendererMixin {
 			poseStack.translate(gx, gy, gz);
 			if (spinning) {
 				switch (InspectController.itemSpinAxis()) {
-					case 1 -> poseStack.mulPose(Axis.YP.rotationDegrees(side * spin));
-					case 2 -> poseStack.mulPose(Axis.ZP.rotationDegrees(side * spin));
-					default -> poseStack.mulPose(Axis.XP.rotationDegrees(spin));
+					case 1 -> rotate(poseStack, Axis.YP.rotationDegrees(side * spin));
+					case 2 -> rotate(poseStack, Axis.ZP.rotationDegrees(side * spin));
+					default -> rotate(poseStack, Axis.XP.rotationDegrees(spin));
 				}
 			}
-			poseStack.mulPose(Axis.YP.rotationDegrees(side * wiggle.ry()));
-			poseStack.mulPose(Axis.XP.rotationDegrees(wiggle.rx()));
-			poseStack.mulPose(Axis.ZP.rotationDegrees(side * wiggle.rz()));
+			rotate(poseStack, Axis.YP.rotationDegrees(side * wiggle.ry()));
+			rotate(poseStack, Axis.XP.rotationDegrees(wiggle.rx()));
+			rotate(poseStack, Axis.ZP.rotationDegrees(side * wiggle.rz()));
 			poseStack.translate(-gx, -gy, -gz);
 		}
 
@@ -120,7 +126,7 @@ public abstract class ItemInHandRendererMixin {
 			float k = w * w * (3 - 2 * w);
 			float ax = side * HAND_X, ay = HAND_Y - 0.6f * inverseArmHeight, az = HAND_Z;
 			poseStack.translate(ax, ay, az);
-			poseStack.mulPose(Axis.YP.rotationDegrees(-side * 10.0f * k));
+			rotate(poseStack, Axis.YP.rotationDegrees(-side * 10.0f * k));
 			poseStack.translate(side * 0.641864f * k, 0, 0);
 			poseStack.translate(-ax, -ay, -az);
 		}
@@ -129,8 +135,8 @@ public abstract class ItemInHandRendererMixin {
 		InspectEffects.track(poseStack.last().pose(), side, inverseArmHeight, ItemCategory.classify(itemStack));
 
 		if (cfg.armMode == InspectConfig.ArmMode.OFF || itemStack.isEmpty()) return;
-		if (player.isInvisible() || player.isScoping()) return;
-		if (player.isUsingItem() && player.getUsedItemHand() == hand) return;
+		if (player.invisible() || player.scoping()) return;
+		if (player.usingItem() && player.usedItemHand() == hand) return;
 		if (grip == ArmPosition.NONE) return;
 
 		float lowered = 0;
@@ -146,26 +152,19 @@ public abstract class ItemInHandRendererMixin {
 			poseStack.translate(side * 0.05f * lowered, -1.05f * lowered, 0.06f * lowered);
 		}
 
-		this.applyItemArmTransform(poseStack, arm, inverseArmHeight);
-		int sideInt = arm == HumanoidArm.RIGHT ? 1 : -1;
-
-		SwingAnimationType swingType = itemStack.getSwingAnimation().type();
-		if (swingType == SwingAnimationType.WHACK) {
-			this.swingArm(attack, poseStack, sideInt, arm);
-		} else if (swingType == SwingAnimationType.STAB) {
-			SpearAnimations.firstPersonAttack(attack, poseStack, sideInt, arm);
-		}
+		renderer.inspect$applyItemArmTransform(poseStack, arm, inverseArmHeight);
+		renderer.inspect$applySwing(poseStack, hand, arm, attack);
 
 		poseStack.translate(-side * HAND_X, -HAND_Y, -HAND_Z);
 		poseStack.translate(side * grip.gx, grip.gy, grip.gz);
-		poseStack.mulPose(new Quaternionf(grip.qx, side * grip.qy, side * grip.qz, grip.qw));
+		rotate(poseStack, new Quaternionf(grip.qx, side * grip.qy, side * grip.qz, grip.qw));
 		poseStack.translate(side * grip.ox, grip.oy, grip.oz);
-		poseStack.mulPose(Axis.YP.rotationDegrees(side * grip.ory));
-		poseStack.mulPose(Axis.XP.rotationDegrees(grip.orx));
-		poseStack.mulPose(Axis.ZP.rotationDegrees(side * grip.orz));
+		rotate(poseStack, Axis.YP.rotationDegrees(side * grip.ory));
+		rotate(poseStack, Axis.XP.rotationDegrees(grip.orx));
+		rotate(poseStack, Axis.ZP.rotationDegrees(side * grip.orz));
 
 		if (grip.armRoll() != 0) {
-			poseStack.mulPose(new Quaternionf().rotationAxis((float) Math.toRadians(side * grip.armRoll()), side * ARM_AXIS_X, ARM_AXIS_Y, ARM_AXIS_Z));
+			rotate(poseStack, new Quaternionf().rotationAxis((float) Math.toRadians(side * grip.armRoll()), side * ARM_AXIS_X, ARM_AXIS_Y, ARM_AXIS_Z));
 		}
 
 		poseStack.scale(ARM_SCALE, ARM_SCALE, ARM_SCALE);
@@ -198,7 +197,7 @@ public abstract class ItemInHandRendererMixin {
 
 		poseStack.pushPose();
 		poseStack.mulPose(new Matrix4f(invCurrent).mul(base).mul(corrected));
-		this.renderPlayerArm(poseStack, submitNodeCollector, lightCoords, 0.0f, 0.0f, arm);
+		renderer.inspect$renderArm(poseStack, hand, arm);
 		poseStack.popPose();
 	}
 }

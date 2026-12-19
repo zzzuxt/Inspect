@@ -10,3 +10,12 @@ pluginManagement {
 }
 
 rootProject.name = 'inspect'
+
+// One subproject per supported Minecraft version. Each holds only the code that differs
+// between versions; the shared code lives in the root project's src/ folder.
+// The list itself is in gradle.properties (mc_versions).
+providers.gradleProperty('mc_versions').get().split(',').each { String version ->
+	version = version.trim()
+	include ":$version"
+	project(":$version").projectDir = file("versions/$version")
+}

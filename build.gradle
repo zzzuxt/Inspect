@@ -1,60 +1,252 @@
+// Inspect builds ONE jar that runs on every Minecraft version listed in mc_versions.
+//
+// Layout:
+//   src/                     shared code and resources, used on every version
+//   versions/<mc>/src/       code that differs per version (gg.zuxt.inspect.compat.v<mc>)
+//
+// Each versions/<mc> folder is a Loom project. It compiles the shared code together with its own
+// code against that Minecraft version, so it is a complete mod you can run with :<mc>:runClient.
+// The root project then merges them: the shared classes (compiled against the oldest version),
+// plus every version's own classes, into build/libs/Inspect-<version>+<first>-<last>.jar.
+//
+// At runtime gg.zuxt.inspect.compat.Compat picks the right version's code, and
+// gg.zuxt.inspect.compat.VersionMixinPlugin only applies that version's mixins.
+//
+// The shared classes go into the jar only once, so they must be exactly the same bytecode on every
+// version. :<mc>:verifySharedBytecode checks that on each build: if Minecraft changed something the
+// shared code uses (a renamed method, a changed constant...), the build fails and names the class.
+// Move that piece behind the Compat interface.
+
 plugins {
-	id 'net.fabricmc.fabric-loom' version "${loom_version}"
-	id 'maven-publish'
+	id 'base'
+	id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
 }
 
-repositories {
-	maven {
-		name = "Terraformers"
-		url = "https://maven.terraformersmc.com/"
+def mcVersions = providers.gradleProperty('mc_versions').get().split(',').collect { it.trim() }
+def baseVersion = mcVersions.first()
+def modVersion = providers.gradleProperty('version').get()
+def mergedJarVersion = "${modVersion}_BETA+${baseVersion}-${mcVersions.last()}"
+def mergedJarFile = layout.buildDirectory.file("libs/Inspect-${mergedJarVersion}.jar")
+def sharedJava = file('src/main/java')
+def sharedResources = file('src/main/resources')
+
+// Version-specific classes live in gg/zuxt/inspect/compat/v<mc>/ (dots in <mc> become underscores).
+def packageOf = { String mc -> 'v' + mc.replace('.', '_') }
+def mixinConfigOf = { String mc -> "inspect.${packageOf(mc)}.mixins.json".toString() }
+
+// Rewrites the "mixins" list and the "minecraft" dependency of fabric.mod.json.
+def fabricModJsonFilter = { List<String> extraMixins, List<String> minecraftRanges ->
+	return { String line ->
+		def mixins = line =~ /^(\s*)"mixins": \[(.*)\](,?)\s*$/
+		if (mixins.matches()) {
+			def all = mixins.group(2).split(',').collect { it.trim() }.findAll { it } + extraMixins.collect { "\"$it\"" }
+			return "${mixins.group(1)}\"mixins\": [${all.join(', ')}]${mixins.group(3)}"
+		}
+		def minecraft = line =~ /^(\s*)"minecraft": "[^"]*"(,?)\s*$/
+		if (minecraft.matches()) {
+			def ranges = minecraftRanges.size() == 1 ? "\"${minecraftRanges[0]}\"" : "[${minecraftRanges.collect { "\"$it\"" }.join(', ')}]"
+			return "${minecraft.group(1)}\"minecraft\": ${ranges}${minecraft.group(2)}"
+		}
+		return line
 	}
 }
 
-dependencies {
-	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+subprojects {
+	def mc = project.name
+	def ideaSync = Boolean.getBoolean('idea.sync.active')
 
-	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-	implementation "com.terraformersmc:modmenu:${project.modmenu_version}"
-}
+	apply plugin: 'net.fabricmc.fabric-loom'
 
-processResources {
-	def version = project.version
-	inputs.property "version", version
+	group = rootProject.group
+	version = modVersion
 
-	filesMatching("fabric.mod.json") {
-		expand "version": version
-	}
-}
-
-tasks.withType(JavaCompile).configureEach {
-	it.options.release = 25
-}
-
-java {
-	withSourcesJar()
-
-	sourceCompatibility = JavaVersion.VERSION_25
-	targetCompatibility = JavaVersion.VERSION_25
-}
-
-jar {
-	def projectName = "Inspect"
-	archiveBaseName = projectName
-	archiveVersion = "${project.version}_BETA+${project.minecraft_version}"
-	inputs.property "projectName", projectName
-
-	from("LICENSE") {
-		rename { "${it}_$projectName"}
-	}
-}
-
-publishing {
-	publications {
-		create("mavenJava", MavenPublication) {
-			from components.java
+	repositories {
+		maven {
+			name = "Terraformers"
+			url = "https://maven.terraformersmc.com/"
 		}
 	}
 
-	repositories {}
+	dependencies {
+		minecraft "com.mojang:minecraft:${project.minecraft_version}"
+		implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+		implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+		implementation "com.terraformersmc:modmenu:${project.modmenu_version}"
+	}
+
+	sourceSets {
+		main {
+			// IntelliJ can only give a folder to one module, so while it syncs, the shared folder belongs
+			// to the oldest version's module and the other modules just depend on that module.
+			if (!ideaSync || mc == baseVersion) {
+				java.srcDir sharedJava
+				resources.srcDir sharedResources
+			}
+		}
+	}
+
+	if (ideaSync && mc != baseVersion) {
+		dependencies {
+			compileOnly(project(":$baseVersion")) { transitive = false }
+		}
+	}
+
+	// An empty source set whose runtime is this version's game plus the merged jar (and not the code
+	// compiled here), so :<mc>:runMergedClient tests the exact jar that gets released.
+	sourceSets {
+		merged {
+			runtimeClasspath = configurations.runtimeClasspath + files(mergedJarFile)
+		}
+	}
+
+	loom {
+		runs {
+			mergedClient {
+				client()
+				source sourceSets.merged
+			}
+		}
+		runConfigs.configureEach {
+			ideConfigGenerated = true
+			// The oldest version keeps the existing run/ folder, the others get run-<mc>/.
+			runDir = mc == baseVersion ? "../../run" : "../../run-$mc"
+		}
+		runConfigs.named('client') { name = "Minecraft Client ($mc)" }
+		runConfigs.named('mergedClient') { name = "Minecraft Client ($mc, merged jar)" }
+		runConfigs.named('server') { ideConfigGenerated = false }
+	}
+
+	tasks.matching { it.name == 'runMergedClient' }.configureEach { dependsOn ':mergedJar' }
+
+	processResources {
+		def version = modVersion
+		def fmjFilter = fabricModJsonFilter([mixinConfigOf(mc)], ["~$mc".toString()])
+		inputs.property "version", version
+		inputs.property "mc", mc
+
+		filesMatching("fabric.mod.json") {
+			expand "version": version
+			filter(fmjFilter)
+		}
+	}
+
+	tasks.withType(JavaCompile).configureEach {
+		it.options.release = 25
+		it.options.encoding = 'UTF-8'
+	}
+
+	java {
+		sourceCompatibility = JavaVersion.VERSION_25
+		targetCompatibility = JavaVersion.VERSION_25
+	}
+
+	// The per-version jars are only a step towards the merged one.
+	jar {
+		archiveBaseName = "inspect-$mc-only"
+	}
+
+	if (mc != baseVersion) {
+		def verify = tasks.register('verifySharedBytecode') {
+			group = 'verification'
+			description = "Checks the shared classes compile to the same bytecode on $mc as on $baseVersion."
+			def versionClasses = sourceSets.main.output.classesDirs
+			def baseClasses = project(":$baseVersion").sourceSets.main.output.classesDirs
+			def versionDir = "gg/zuxt/inspect/compat/v"
+			inputs.files(versionClasses)
+			inputs.files(baseClasses)
+			def marker = layout.buildDirectory.file('verifySharedBytecode.txt')
+			outputs.file(marker)
+
+			doLast {
+				def collect = { FileCollection dirs ->
+					def map = [:]
+					dirs.each { File dir ->
+						if (!dir.exists()) return
+						dir.eachFileRecurse(groovy.io.FileType.FILES) { File f ->
+							def rel = dir.toPath().relativize(f.toPath()).toString().replace('\\', '/')
+							if (rel.endsWith('.class') && !rel.startsWith(versionDir)) map[rel] = f
+						}
+					}
+					map
+				}
+
+				def mine = collect(versionClasses)
+				def base = collect(baseClasses)
+				def problems = []
+				(mine.keySet() + base.keySet()).toSorted().each { String rel ->
+					if (!mine.containsKey(rel) || !base.containsKey(rel)) {
+						problems << "$rel exists on only one version"
+					} else if (mine[rel].bytes != base[rel].bytes) {
+						problems << "$rel compiles differently (compare with: javap -c -p on both)"
+					}
+				}
+
+				if (!problems.isEmpty()) {
+					throw new GradleException("Shared code is not binary compatible between $baseVersion and $mc:\n  " +
+							problems.join('\n  ') + "\nMove the part that differs behind gg.zuxt.inspect.compat.Compat.")
+				}
+				marker.get().asFile.text = "ok\n"
+			}
+		}
+		tasks.named('check') { dependsOn verify }
+	}
 }
+
+// ---- The merged jar ----
+
+def mergedJar = tasks.register('mergedJar', Jar) {
+	group = 'build'
+	description = 'Builds the single jar for every Minecraft version in mc_versions.'
+
+	def projectName = "Inspect"
+	archiveBaseName = projectName
+	archiveVersion = mergedJarVersion
+	destinationDirectory = layout.buildDirectory.dir('libs')
+	duplicatesStrategy = DuplicatesStrategy.FAIL
+
+	// Shared classes and resources, as compiled for the oldest version, plus that version's own classes.
+	def baseOutput = project(":$baseVersion").sourceSets.main.output
+	from(baseOutput) {
+		exclude 'fabric.mod.json'
+	}
+
+	// Every other version contributes only its own package and mixin config.
+	mcVersions.drop(1).each { String mc ->
+		from(project(":$mc").sourceSets.main.output) {
+			include "gg/zuxt/inspect/compat/${packageOf(mc)}/**"
+			include mixinConfigOf(mc)
+		}
+	}
+
+	// fabric.mod.json listing every version's mixin config and every supported Minecraft version.
+	def version = modVersion
+	def fmjFilter = fabricModJsonFilter(mcVersions.collect { mixinConfigOf(it) }, mcVersions.collect { "~$it".toString() })
+	inputs.property "version", version
+	inputs.property "mcVersions", mcVersions.join(',')
+	from(sharedResources) {
+		include 'fabric.mod.json'
+		expand "version": version
+		filter(fmjFilter)
+	}
+
+	from("LICENSE") {
+		rename { "${it}_$projectName" }
+	}
+
+	// Only build it once every version has passed its bytecode check.
+	mcVersions.drop(1).each { String mc -> dependsOn ":$mc:verifySharedBytecode" }
+}
+
+def sourcesJar = tasks.register('sourcesJar', Jar) {
+	group = 'build'
+	archiveBaseName = "Inspect"
+	archiveVersion = mergedJarVersion
+	archiveClassifier = 'sources'
+	destinationDirectory = layout.buildDirectory.dir('libs')
+	from(sharedJava)
+	from(sharedResources)
+	mcVersions.each { String mc -> from("versions/$mc/src/main") { into("versions/$mc") } }
+}
+
+tasks.named('assemble') { dependsOn mergedJar, sourcesJar }

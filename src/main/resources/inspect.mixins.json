@@ -3,10 +3,7 @@
 	"package": "gg.zuxt.inspect.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
-		"GameRendererMixin",
-		"GuiGraphicsExtractorAccessor",
-		"HudMixin",
-		"ItemInHandRendererMixin"
+		"GuiGraphicsExtractorAccessor"
 	],
 	"injectors": {
 		"defaultRequire": 1

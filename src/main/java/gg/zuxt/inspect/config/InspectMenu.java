@@ -3,6 +3,7 @@ package gg.zuxt.inspect.config;
 import gg.zuxt.inspect.Inspect;
 import gg.zuxt.inspect.InspectController;
 import gg.zuxt.inspect.anim.ItemCategory;
+import gg.zuxt.inspect.compat.Compat;
 import gg.zuxt.inspect.config.core.Widgets;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.Font;
@@ -11,13 +12,10 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.sounds.SoundEvents;
 import org.jspecify.annotations.NonNull;
-import org.lwjgl.glfw.GLFW;
+import gg.zuxt.inspect.compat.Keys;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,7 +23,12 @@ import java.util.List;
 import static gg.zuxt.inspect.config.core.Animation.*;
 import static gg.zuxt.inspect.config.core.Widgets.*;
 
-public class InspectMenu extends Screen implements Widgets.Host {
+/**
+ * The settings screen. Abstract because the methods Minecraft calls to draw a screen changed signature
+ * in 26.4: each version's {@code VersionMenu} overrides them and calls {@link #drawBackground} and
+ * {@link #drawMenu}. Create one with {@code Compat.get().createMenu(parent)}.
+ */
+public abstract class InspectMenu extends Screen implements Widgets.Host {
 
 	private static final int PANEL_W = 236;
 	private static final int HEADER_H = 22;
@@ -73,7 +76,7 @@ public class InspectMenu extends Screen implements Widgets.Host {
 
 	private int px, py, ph, cx, cy, cw, ch, footY;
 
-	public InspectMenu(Screen parent) {
+	protected InspectMenu(Screen parent) {
 		super(Component.literal("Inspect Settings"));
 		this.parent = parent;
 	}
@@ -251,14 +254,13 @@ public class InspectMenu extends Screen implements Widgets.Host {
 		return easeOutCubic(open) * (1 - easeInCubic(close));
 	}
 
-	@Override
-	public void extractBackground(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	protected void drawBackground(GuiGraphicsExtractor graphics) {
 		int alpha = Math.round(alpha() * cfg.menuDim * 255);
 		graphics.fill(0, 0, this.width, this.height, alpha << 24);
 	}
 
-	@Override
-	public void extractRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	/** Draws the menu. Returns false when the screen closed and Screen's own drawing should be skipped. */
+	protected boolean drawMenu(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
 		long now = System.nanoTime();
 		dt = lastNanos == 0 ? 0 : Math.min(0.1f, (now - lastNanos) / 1.0E9f);
 		lastNanos = now;
@@ -270,7 +272,7 @@ public class InspectMenu extends Screen implements Widgets.Host {
 			close = advance(close, dt, 0.14f);
 			if (close >= 1) {
 				this.minecraft.gui.setScreen(parent);
-				return;
+				return false;
 			}
 		}
 
@@ -280,7 +282,7 @@ public class InspectMenu extends Screen implements Widgets.Host {
 
 		layout();
 		float alpha = alpha();
-		if (alpha <= 0.01f) return;
+		if (alpha <= 0.01f) return false;
 
 		drawPanel(graphics, alpha);
 		drawHeader(graphics, mouseX, mouseY, alpha);
@@ -289,8 +291,7 @@ public class InspectMenu extends Screen implements Widgets.Host {
 		drawFooter(graphics, mouseX, mouseY, alpha);
 		dropdown.draw(this, graphics, cy, cy + ch, py + ph - 4, mouseX, mouseY, alpha);
 		drawPicker(graphics, mouseX, mouseY, alpha);
-
-		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+		return true;
 	}
 
 	private void drawPanel(GuiGraphicsExtractor graphics, float alpha) {
@@ -313,7 +314,7 @@ public class InspectMenu extends Screen implements Widgets.Host {
 		int x1 = px + 2, y1 = py + 2, x2 = px + PANEL_W - 2, y2 = py + HEADER_H;
 		graphics.fill(x1, y1, x2, y2, col(C_HEADER, alpha * cfg.menuOpacity));
 		graphics.fill(x1, y2, x2, y2 + 1, col(C_BLACK, alpha));
-		graphics.blit(RenderPipelines.GUI_TEXTURED, cfg.menuTextShadow ? LOGO_SHADOW : LOGO, px + 4, py + 4, 0.0f, 0.0f, LOGO_SIZE, LOGO_SIZE, LOGO_SIZE, LOGO_SIZE, col(0xFFFFFFFF, alpha));
+		Compat.get().blit(graphics, cfg.menuTextShadow ? LOGO_SHADOW : LOGO, px + 4, py + 4, 0.0f, 0.0f, LOGO_SIZE, LOGO_SIZE, LOGO_SIZE, LOGO_SIZE, col(0xFFFFFFFF, alpha));
 
 		int titleX = px + 4 + LOGO_SIZE + 6;
 		graphics.text(font, "Inspect", titleX, py + 8, col(C_TEXT, alpha), cfg.menuTextShadow);
@@ -450,7 +451,7 @@ public class InspectMenu extends Screen implements Widgets.Host {
 		}
 
 		int descColor = hoveredRow != null ? C_TEXT_DIM : C_TEXT_FAINT;
-		graphics.textWithWordWrap(font, Component.literal(descShown), cx, footY + 5, cw, col(descColor, alpha * (0.25f + 0.75f * easeOutCubic(descAnim))), false);
+		Compat.get().textWithWordWrap(graphics, font, Component.literal(descShown), cx, footY + 5, cw, col(descColor, alpha * (0.25f + 0.75f * easeOutCubic(descAnim))), false);
 	}
 
 	private void drawButtons(GuiGraphicsExtractor graphics, int mx, int my, float alpha) {
@@ -475,7 +476,7 @@ public class InspectMenu extends Screen implements Widgets.Host {
 	public boolean mouseClicked(@NonNull MouseButtonEvent event, boolean doubleClick) {
 		if (closing) return true;
 		double mouseX = event.x(), mouseY = event.y();
-		int button = event.button();
+		int button = Compat.get().mouseButton(event);
 
 		if (picker.isActive()) {
 			if (picker.contains(mouseX, mouseY)) return picker.mouseClicked(this, mouseX, mouseY, button);
@@ -569,12 +570,12 @@ public class InspectMenu extends Screen implements Widgets.Host {
 
 		if (dropdown.isActive() && dropdown.keyPressed(this, event.key())) return true;
 
-		if (hoveredRow instanceof Slider s && (event.key() == GLFW.GLFW_KEY_LEFT || event.key() == GLFW.GLFW_KEY_RIGHT)) {
-			s.nudge(event.key() == GLFW.GLFW_KEY_RIGHT ? 1 : -1);
+		if (hoveredRow instanceof Slider s && (event.key() == Keys.LEFT || event.key() == Keys.RIGHT)) {
+			s.nudge(event.key() == Keys.RIGHT ? 1 : -1);
 			return true;
 		}
 
-		if (event.key() == GLFW.GLFW_KEY_TAB && tab < MENU_TAB) {
+		if (event.key() == Keys.TAB && tab < MENU_TAB) {
 			switchTab((tab + 1) % TAB_NAMES.length);
 			return true;
 		}
@@ -603,7 +604,7 @@ public class InspectMenu extends Screen implements Widgets.Host {
 	@Override
 	public void click() {
 		if (!cfg.menuSounds) return;
-		minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+		Compat.get().playClickSound(minecraft);
 	}
 
 	@Override

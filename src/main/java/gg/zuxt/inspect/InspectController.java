@@ -1,6 +1,7 @@
 package gg.zuxt.inspect;
 
 import gg.zuxt.inspect.anim.InspectAnimation;
+import gg.zuxt.inspect.compat.Compat;
 import gg.zuxt.inspect.anim.ItemCategory;
 import gg.zuxt.inspect.anim.Pose;
 import gg.zuxt.inspect.config.InspectConfig;
@@ -81,7 +82,7 @@ public final class InspectController {
 	private static long lastFrameNanos;
 
 	private static boolean lastSwinging;
-	private static int lastSwingTime;
+	private static float lastSwingProgress;
 	private static int lastSlot = -1;
 	private static ItemStack lastStack = ItemStack.EMPTY;
 	private static boolean pendingPreview;
@@ -178,11 +179,12 @@ public final class InspectController {
 		lastStack = stack.copy();
 		if (changed && isVisible()) interrupt(cfg.easeOut * 0.75f);
 
-		boolean digging = mc.gameMode != null && mc.gameMode.isDestroying();
-
-		boolean swingStarted = player.swinging && (!lastSwinging || player.swingTime < lastSwingTime);
-		lastSwinging = player.swinging;
-		lastSwingTime = player.swingTime;
+		Compat compat = Compat.get();
+		boolean swinging = compat.isSwinging(player);
+		float swingProgress = compat.swingProgress(player);
+		boolean swingStarted = swinging && (!lastSwinging || swingProgress < lastSwingProgress);
+		lastSwinging = swinging;
+		lastSwingProgress = swingProgress;
 
 		if (active != null) {
 			if (player.isUsingItem()) {

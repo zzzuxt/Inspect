@@ -6,7 +6,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
-import org.lwjgl.glfw.GLFW;
+import gg.zuxt.inspect.compat.Keys;
 
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -540,18 +540,18 @@ public final class Widgets {
 		}
 
 		public boolean keyPressed(Host host, int k) {
-			if (k == GLFW.GLFW_KEY_ESCAPE) {
+			if (k == Keys.ESCAPE) {
 				close();
 				return true;
 			}
 
-			if (k == GLFW.GLFW_KEY_DOWN || k == GLFW.GLFW_KEY_UP) {
+			if (k == Keys.DOWN || k == Keys.UP) {
 				int n = dropdown.count();
-				ddHover = ((ddHover < 0 ? dropdown.selectedIndex() : ddHover) + (k == GLFW.GLFW_KEY_DOWN ? 1 : n - 1)) % n;
+				ddHover = ((ddHover < 0 ? dropdown.selectedIndex() : ddHover) + (k == Keys.DOWN ? 1 : n - 1)) % n;
 				return true;
 			}
 
-			if (k == GLFW.GLFW_KEY_ENTER || k == GLFW.GLFW_KEY_KP_ENTER || k == GLFW.GLFW_KEY_SPACE) {
+			if (k == Keys.ENTER || k == Keys.KEYPAD_ENTER || k == Keys.SPACE) {
 				dropdown.select(ddHover);
 				host.click();
 				close();
@@ -810,7 +810,7 @@ public final class Widgets {
 					return true;
 				}
 
-				if (key == GLFW.GLFW_KEY_BACKSPACE) {
+				if (key == Keys.BACKSPACE) {
 					if (hexSelected || event.hasControlDownWithQuirk()) hexText = "";
 					else if (!hexText.isEmpty()) hexText = hexText.substring(0, hexText.length() - 1);
 					hexSelected = false;
@@ -818,12 +818,12 @@ public final class Widgets {
 					return true;
 				}
 
-				if (key == GLFW.GLFW_KEY_LEFT || key == GLFW.GLFW_KEY_RIGHT || key == GLFW.GLFW_KEY_HOME || key == GLFW.GLFW_KEY_END) {
+				if (key == Keys.LEFT || key == Keys.RIGHT || key == Keys.HOME || key == Keys.END) {
 					hexSelected = false;
 					return true;
 				}
 
-				if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER || key == GLFW.GLFW_KEY_ESCAPE) {
+				if (key == Keys.ENTER || key == Keys.KEYPAD_ENTER || key == Keys.ESCAPE) {
 					hexFocused = false;
 					commitHex();
 					return true;
@@ -831,7 +831,7 @@ public final class Widgets {
 				return true;
 			}
 
-			if (key == GLFW.GLFW_KEY_ESCAPE) {
+			if (key == Keys.ESCAPE) {
 				close();
 				return true;
 			}
