@@ -1,8 +1,10 @@
 <div align="center">
 
-![Inspect Logo](https://cdn.modrinth.com/data/cached_images/62163056548c85a580a589a43def2ee23b2a90df.png)
+# Inspect Fabric Mod
 
-Inspect, a client-side Fabric mod for Minecraft 26.2->26.4, that adds the ability to inspect your held item like in Counter-Strike or VALORANT.
+![Inspect Banner Graphic](https://cdn.modrinth.com/data/cached_images/62163056548c85a580a589a43def2ee23b2a90df.png)
+
+A client-side Fabric mod for Minecraft 26.2+, that adds the ability to Inspect your held item like in popular FPS games!
 
 [![Download on Modrinth](https://raw.githubusercontent.com/intergrav/devins-badges/c7fd18efdadd1c3f12ae56b49afd834640d2d797/assets/cozy/available/modrinth_vector.svg)](https://modrinth.com/mod/inspectanimation)
 [![Requires Fabric API](https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3/assets/cozy/requires/fabric-api_vector.svg)](https://modrinth.com/mod/fabric-api)
@@ -11,10 +13,26 @@ Inspect, a client-side Fabric mod for Minecraft 26.2->26.4, that adds the abilit
 </div>
 
 ## Default Keybinds:
-- **`Y`** - Inspect the currently held item,
+- **`Y`** - Inspect the currently held item.
 - **`Right Alt`** - Open the Inspect setting menu.
 
-Each type of item category has its own normal and rare inspect animations. These include: Global, Melee (swords/axes/mace), Spears, Trident,
-Bow, Crossbow, Tools (pickaxe/shovel/hoe/etc), Consumables (food & potions), Blocks, Shield and Empty Hand.
+## Features
+Each item category has its own normal and rare Inspect animations. These include:
+- Melee (swords/axes/mace),
+- Spears,
+- Trident,
+- Bow,
+- Crossbow,
+- Tools (pickaxes/shovels/hoes & other misc tools),
+- Consumables (food & potions),
+- Blocks,
+- Shield,
+- Empty Hand,
+- Global (all other item types).
 
-Inspect can be customized, with the config saving in the `.minecraft\config\inspect` folder as `config.json`.
+2D Visual effects.
+- Sparkle effect for indicating when a rare Inspect animation plays.
+- Swiping/slashing effects on faster Inspect animation movements.
+
+## Config
+Inspect can be customized in-game with it's setting menu, and saves it's config file in the `.minecraft\config\inspect` folder as `config.json`.
